@@ -1,0 +1,28 @@
+# Member 2 acceptance checklist
+
+- [x] Pure engine independent of QWidget.
+- [x] Shared `ds::ResourceSnapshot` state type.
+- [x] Validate unique IDs, dimensions, non-negative values, Allocation <= Max, Need = Max - Allocation and Total consistency.
+- [x] Safety algorithm returns safe sequence, unfinished processes, Work/Finish trace and measured time.
+- [x] Request algorithm checks process/vector/negative values, Request <= Need and Request <= Available.
+- [x] Tentative allocation commits only if safe; unsafe tentative state is exactly rolled back.
+- [x] Snapshot version increments only on committed resource-state changes; rejected requests preserve the exact version.
+- [x] GUI tables, request form, status and trace.
+- [x] Add/remove process and resource controls.
+- [x] Measured workload charts for the six required sizes: processes/time, resources/time, grants/denials and safety checks/workload; no fabricated benchmark data.
+- [x] `fork`/`exec` worker, two unnamed pipes and `waitpid` in parent.
+- [x] Two concurrent pthread worker roles; request worker has custom stack size.
+- [x] Mutex protects state; POSIX semaphores control pending work.
+- [x] SIGUSR2 flag + normal Qt timer consumer; worker handler does no unsafe work.
+- [x] Named Banker events FIFO with a GUI reader; snapshot FIFO to Recovery.
+- [x] Consume Member 1 graph snapshots from `/tmp/ds_graph_to_banker.fifo`; map process/resource IDs, totals, allocation and request edges into the shared authoritative snapshot.
+- [x] Preserve existing Max claims by matching IDs; clearly disclose initial Max defaults for newly imported pairs.
+- [x] Explicitly report when a Recovery FIFO peer is offline rather than claiming delivery.
+- [x] Read `/tmp/ds_recovery_to_banker.fifo` and accept only validated `recovery.commit` messages with matching expected version and new version = current + 1.
+- [x] Record allocation snapshots, safety results, request decisions and inter-module updates in ordered Banker history.
+- [x] Export/load history JSON and step through read-only snapshots without mutating live Banker state.
+- [x] xv6 `setprocclaim` syscall patch and test source included.
+- [x] Standalone core test script.
+- [ ] Full Qt desktop build and GUI interaction verified on Ubuntu VM with Qt 6 installed.
+- [ ] xv6 patch applied, kernel built/booted and `procclaimtest` run on the team's pinned commit.
+- [ ] End-to-end recovery FIFO tested after Member 3 provides its receiver.
