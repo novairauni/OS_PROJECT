@@ -1,0 +1,16 @@
+#include "recovery_worker_client.h"
+#include "message_protocol.h"
+#include <QJsonDocument>
+#include <algorithm>
+#include <chrono>
+#include <cerrno>
+#include <cstring>
+#include <fcntl.h>
+#include <poll.h>
+#include <signal.h>
+#include <sys/wait.h>
+#include <unistd.h>
+namespace ds::recovery {
+namespace {bool writeAll(int fd,const char*p,std::size_t n){while(n){ssize_t k=write(fd,p,n);if(k>0){p+=k;n-=static_cast<std::size_t>(k);}else if(k<0&&errno==EINTR)continue;else return false;}return true;}}
+WorkerReply RecoveryWorkerClient::run(const QString&path,const QJsonObject&request,int timeoutMs,const std::atomic<bool>* cancel){WorkerReply r;const auto started=std::chrono::steady_clock::now();QByteArray line=QJsonDocument(request).toJson(QJsonDocument::Compact)+'\n';if(line.size()>ds::protocol::MaxMessageBytes){r.error="Recovery worker request exceeds 1 MiB.";return r;}int to[2]{-1,-1},from[2]{-1,-1};if(pipe2(to,O_CLOEXEC)||pipe2(from,O_CLOEXEC)){r.error=QString("pipe: ")+strerror(errno);for(int fd:to)if(fd>=0)close(fd);for(int fd:from)if(fd>=0)close(fd);return r;}QByteArray exe=path.toLocal8Bit();pid_t pid=fork();if(pid<0){r.error=QString("fork: ")+strerror(errno);for(int fd:to)close(fd);for(int fd:from)close(fd);return r;}if(pid==0){setpgid(0,0);dup2(to[0],STDIN_FILENO);dup2(from[1],STDOUT_FILENO);for(int fd:to)close(fd);for(int fd:from)close(fd);char*args[]={exe.data(),nullptr};execv(args[0],args);_exit(127);}r.workerPid=static_cast<long>(pid);r.processGroupId=static_cast<long>(pid);setpgid(pid,pid);close(to[0]);close(from[1]);if(!writeAll(to[1],line.constData(),static_cast<std::size_t>(line.size())))kill(-pid,SIGTERM);close(to[1]);QByteArray output;char buf[4096];int elapsed=0;bool eof=false;while(!eof&&elapsed<timeoutMs){if(cancel&&cancel->load()){r.wasCancelled=true;r.error="Recovery worker cancelled; its process group was terminated.";kill(-pid,SIGTERM);break;}pollfd p{from[0],POLLIN|POLLHUP,0};int wait=std::min(100,timeoutMs-elapsed);int rc=poll(&p,1,wait);elapsed+=wait;if(rc<0&&errno==EINTR)continue;if(rc<0){r.error=QString("poll: ")+strerror(errno);break;}if(!rc)continue;ssize_t n=read(from[0],buf,sizeof(buf));if(n>0){output.append(buf,int(n));if(output.size()>ds::protocol::MaxMessageBytes){r.error="Recovery worker response exceeds 1 MiB.";kill(-pid,SIGTERM);break;}}else if(n==0)eof=true;else if(errno!=EINTR){r.error=QString("read: ")+strerror(errno);break;}}close(from[0]);if(!eof){if(r.error.isEmpty())r.error="Recovery worker timed out.";kill(-pid,SIGTERM);}int status=0;pid_t w;do{w=waitpid(pid,&status,0);}while(w<0&&errno==EINTR);if(w==pid){r.childReaped=true;r.exitCode=WIFEXITED(status)?WEXITSTATUS(status):-1;}else if(r.error.isEmpty())r.error=QString("waitpid: ")+strerror(errno);if(r.processGroupId>0){errno=0;r.remainingWorkers=(kill(-static_cast<pid_t>(r.processGroupId),0)==0||errno==EPERM);}r.elapsedMilliseconds=std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-started).count();QJsonParseError pe;auto doc=QJsonDocument::fromJson(output.trimmed(),&pe);if(!doc.isObject()){if(r.error.isEmpty())r.error="Invalid worker JSON response: "+pe.errorString();return r;}r.result=doc.object();r.ok=r.result.value("ok").toBool()&&r.exitCode==0;if(!r.ok&&r.error.isEmpty())r.error=r.result.value("error").toString("Recovery worker failed.");return r;}
+}
