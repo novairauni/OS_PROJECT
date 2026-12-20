@@ -1,0 +1,2551 @@
+Your G4 project, Deadlock Studio, can be much more than a simple deadlock detection simulator. I recommend building it as a professional, interactive Operating System Resource Management & Deadlock Analysis Platform.
+
+The important thing is that all three members should develop their modules independently, but follow exactly the same technical architecture, data structures, communication protocols, naming conventions and integration rules.
+
+That way:
+- Every member has an independently complete, demonstrable module.
+- Every member independently fulfills M1–M7 and the xv6 requirements.
+- Each member has 3–4 additional functional submodules.
+- No member has to rewrite another member's code.
+- The three modules can be connected through predefined interfaces.
+- The final application looks and behaves like one professional software product.
+Below is the proposed project specification. You can share it directly with your group.
+AIR UNIVERSITY ISLAMABAD
+Department of Computer Science
+Faculty of Computing & Artificial Intelligence
+OPERATING SYSTEMS LAB (CS-325L)
+SEMESTER PROJECT — G4: DEADLOCK STUDIO
+Project Title: Deadlock Studio — Graph Editor, Detection, Banker's Avoidance & Recovery Manager
+
+Project Type: Interactive Operating System Resource Management & Deadlock Analysis Platform
+
+Team Size: 3 Members
+
+Technology Stack: C++17, Linux/POSIX, Qt 6, xv6, QEMU, GDB, Git, CMake
+1. PROJECT VISION
+Deadlock Studio is an interactive desktop application that demonstrates how an operating system allocates resources, detects deadlocks, prevents unsafe resource allocation and recovers processes when deadlocks occur.
+
+The application will simulate real operating system scenarios using processes, resources, threads, IPC, synchronization mechanisms and deadlock-handling algorithms.
+
+Users should be able to:
+1. Create processes and system resources.
+2. Allocate resources to processes.
+3. Request additional resources.
+4. Visually construct Resource Allocation Graphs.
+5. Detect deadlocks automatically.
+6. Check whether resource allocation is in a safe or unsafe state.
+7. Test resource requests using Banker's Algorithm.
+8. Recover the system from detected deadlocks.
+9. Compare different algorithms through performance graphs.
+10. Observe the effect of customized xv6 kernel behavior.
+The application will have three major tabs, each independently developed by one group member.
+2. FINAL APPLICATION STRUCTURE
+Member	Main Module	Primary Responsibility
+Member 1	Graph Editor & Detection	Create resource allocation graphs and detect deadlocks.
+Member 2	Banker's Avoidance	Prevent unsafe resource allocation using Banker's Algorithm.
+Member 3	Recovery Manager	Resolve deadlocks and restore system stability.Application navigation
+The shared Qt application will contain:
+- Dashboard
+- Graph Editor & Detection
+- Banker's Avoidance
+- Recovery Manager
+- Experiment & Performance Center
+- System Activity Monitor
+- xv6 Kernel Demonstration
+- Settings / About
+The three main modules are independently owned. The dashboard, integration layer and final application shell will be developed collaboratively.
+3. COMMON TECHNICAL ARCHITECTURE
+All members MUST follow this architecture. Do not independently invent different class names, data formats or communication methods.
+3.1 Programming technologies
+Component	Technology
+Main programming language	C++17
+Operating system	Ubuntu Linux
+GUI	Qt 6 Widgets
+Build system	CMake
+Processes	fork(), exec(), waitpid()
+IPC	Unnamed pipes + Named FIFOs
+Signals	SIGUSR1, SIGUSR2, SIGALRM, SIGINT
+Threads	pthreads
+Synchronization	POSIX semaphores + pthread mutex
+Performance graphs	Qt Charts
+Data exchange	JSON Lines
+Kernel	xv6-riscv
+Virtualization	QEMU
+Debugging	GDB
+Version control	GitUse Qt 6 Widgets and Qt Charts. If the lab machines have Qt 5 instead, agree on one compatible version before development.
+3.2 Repository structure
+The entire group will work in ONE Git repository.
+Deadlock-Studio/
+│
+├── CMakeLists.txt
+├── README.md
+├── .gitignore
+│
+├── docs/
+│   ├── Project_Proposal.md
+│   ├── Architecture.md
+│   ├── Integration_Contract.md
+│   ├── Extra_Feature_Design.md
+│   └── Final_Report/
+│
+├── shared/
+│   ├── include/
+│   │   ├── common_types.h
+│   │   ├── message_protocol.h
+│   │   ├── ipc_manager.h
+│   │   ├── process_manager.h
+│   │   ├── signal_manager.h
+│   │   ├── thread_manager.h
+│   │   ├── performance_metrics.h
+│   │   └── module_interface.h
+│   │
+│   └── src/
+│       ├── ipc_manager.cpp
+│       ├── process_manager.cpp
+│       ├── signal_manager.cpp
+│       └── performance_metrics.cpp
+│
+├── member1_graph_detection/
+│   ├── include/
+│   │   ├── graph_model.h
+│   │   ├── graph_editor.h
+│   │   ├── graph_validator.h
+│   │   ├── deadlock_detector.h
+│   │   ├── cycle_detector.h
+│   │   └── detection_worker.h
+│   │
+│   ├── src/
+│   │   ├── graph_model.cpp
+│   │   ├── graph_editor.cpp
+│   │   ├── graph_validator.cpp
+│   │   ├── deadlock_detector.cpp
+│   │   ├── cycle_detector.cpp
+│   │   └── detection_worker.cpp
+│   │
+│   ├── gui/
+│   │   ├── graph_panel.h
+│   │   ├── graph_panel.cpp
+│   │   ├── graph_canvas.h
+│   │   └── graph_canvas.cpp
+│   │
+│   ├── processes/
+│   │   └── graph_engine_worker.cpp
+│   │
+│   ├── tests/
+│   │   └── test_graph_detection.cpp
+│   │
+│   └── README.md
+│
+├── member2_bankers/
+│   ├── include/
+│   │   ├── banker_model.h
+│   │   ├── safety_algorithm.h
+│   │   ├── resource_request.h
+│   │   ├── safe_sequence.h
+│   │   ├── resource_validator.h
+│   │   └── banker_worker.h
+│   │
+│   ├── src/
+│   │   ├── banker_model.cpp
+│   │   ├── safety_algorithm.cpp
+│   │   ├── resource_request.cpp
+│   │   ├── safe_sequence.cpp
+│   │   ├── resource_validator.cpp
+│   │   └── banker_worker.cpp
+│   │
+│   ├── gui/
+│   │   ├── banker_panel.h
+│   │   └── banker_panel.cpp
+│   │
+│   ├── processes/
+│   │   └── banker_engine_worker.cpp
+│   │
+│   ├── tests/
+│   │   └── test_banker.cpp
+│   │
+│   └── README.md
+│
+├── member3_recovery/
+│   ├── include/
+│   │   ├── recovery_model.h
+│   │   ├── victim_selector.h
+│   │   ├── recovery_engine.h
+│   │   ├── resource_releaser.h
+│   │   ├── recovery_validator.h
+│   │   └── recovery_worker.h
+│   │
+│   ├── src/
+│   │   ├── recovery_model.cpp
+│   │   ├── victim_selector.cpp
+│   │   ├── recovery_engine.cpp
+│   │   ├── resource_releaser.cpp
+│   │   ├── recovery_validator.cpp
+│   │   └── recovery_worker.cpp
+│   │
+│   ├── gui/
+│   │   ├── recovery_panel.h
+│   │   └── recovery_panel.cpp
+│   │
+│   ├── processes/
+│   │   └── recovery_engine_worker.cpp
+│   │
+│   ├── tests/
+│   │   └── test_recovery.cpp
+│   │
+│   └── README.md
+│
+├── app/
+│   ├── main.cpp
+│   ├── main_window.h
+│   ├── main_window.cpp
+│   ├── dashboard.h
+│   └── dashboard.cpp
+│
+├── experiments/
+│   ├── member1/
+│   ├── member2/
+│   ├── member3/
+│   └── team/
+│
+├── xv6/
+│   ├── member1.patch
+│   ├── member2.patch
+│   ├── member3.patch
+│   ├── combined.patch
+│   └── user_tests/
+│
+└── scripts/
+    ├── build.sh
+    ├── run.sh
+    ├── clean.sh
+    └── run_all_tests.sh
+The structure above is the agreed target structure. Members may create additional internal files, but must not rename or change shared interfaces without team approval.
+4. MEMBER 1 — GRAPH EDITOR & DETECTION
+Main Responsibility: Build the graphical Resource Allocation Graph editor and implement deadlock detection algorithms.
+
+This module will allow users to construct different operating system resource allocation scenarios and observe whether deadlocks exist.
+4.1 Submodule 1: Resource Allocation Graph Editor
+Purpose: Allow users to create and visually edit a Resource Allocation Graph (RAG).
+Features
+1. Create processes (P0, P1, P2, etc.).
+2. Create resources (R0, R1, R2, etc.).
+3. Assign resource instances.
+4. Draw request edges from processes to resources.
+5. Draw allocation edges from resources to processes.
+6. Delete processes and resources.
+7. Remove or modify edges.
+8. Drag and reposition graph nodes.
+9. Zoom in/out and reset graph.
+10. Save and load graph scenarios.
+11. Automatically update the graph when resource allocations change.
+Graph representation
+- Process = Circle.
+- Resource = Rectangle.
+- Request edge = Process → Resource.
+- Allocation edge = Resource → Process.
+- Multiple resource instances = Multiple instance indicators inside the resource node.
+Required classes
+GraphModel
+
+Data members:
+vector<ProcessNode> processes;
+vector<ResourceNode> resources;
+vector<Edge> edges;
+int processCount;
+int resourceCount;
+Functions:
+void addProcess(int id);
+void addResource(int id, int instances);
+
+void removeProcess(int id);
+void removeResource(int id);
+
+void addRequestEdge(int pid, int rid);
+void addAllocationEdge(int rid, int pid);
+
+void removeEdge(int from, int to);
+
+vector<Edge> getEdges();
+bool validateGraph();
+void clearGraph();
+GraphEditor
+
+Functions:
+void createNode();
+void deleteNode(int id);
+void createEdge(int from, int to);
+void deleteEdge(int from, int to);
+
+void moveNode(int id, QPoint position);
+void saveScenario(QString filename);
+void loadScenario(QString filename);
+GraphCanvas
+
+Responsible for:
+- Drawing nodes.
+- Drawing arrows.
+- Showing edge direction.
+- Highlighting selected nodes.
+- Animating graph changes.
+- Highlighting deadlocked processes and resources.
+4.2 Submodule 2: Deadlock Detection Engine
+Purpose: Analyze the graph and determine whether a deadlock exists.
+Algorithm A: Resource Allocation Graph Cycle Detection
+Use cycle detection through DFS for single-instance resource types.
+
+Requirements:
+1. Traverse the graph.
+2. Maintain visited and recursion-stack states.
+3. Detect a back edge.
+4. Reconstruct the cycle.
+5. Identify involved processes and resources.
+6. Highlight the cycle on the graph.
+Functions:
+bool detectCycle();
+bool dfs(int node);
+
+vector<int> getDeadlockCycle();
+void highlightCycle();
+Important: A cycle is a necessary and sufficient condition for deadlock in a resource allocation graph when every resource type has only one instance. With multiple instances, a cycle alone is not sufficient.
+Algorithm B: Matrix-Based Deadlock Detection
+Implement the standard multiple-instance deadlock detection algorithm.
+
+Use:
+- Available
+- Allocation
+- Request
+- Work
+- Finish
+Algorithm:
+1. Initialize Work = Available.
+2. Mark processes with zero allocation as Finish = true.
+3. Find a process whose Request is less than or equal to Work.
+4. Release its allocated resources into Work.
+5. Mark it finished.
+6. Repeat until no more processes can finish.
+7. Remaining unfinished processes are potential deadlocked processes under the algorithm's model.
+Functions:
+vector<int> detectDeadlockedProcesses();
+
+bool canFinish(int pid);
+void updateWork(int pid);
+
+void displayDetectionResult();
+Important distinction
+Cycle detection is for the single-instance RAG case. Matrix-based detection handles multiple resource instances. The GUI must clearly explain which model is being analyzed.
+4.3 Submodule 3: Graph Validation & Scenario Manager
+Purpose: Prevent invalid graphs and provide reusable scenarios.
+Features
+- Prevent duplicate process IDs.
+- Prevent duplicate resource IDs.
+- Reject invalid edge directions.
+- Prevent allocation beyond available resource instances.
+- Detect missing nodes.
+- Validate resource instance counts.
+- Save scenarios as JSON.
+- Load saved scenarios.
+- Provide predefined scenarios.
+Predefined scenarios
+1. No deadlock.
+2. Simple two-process deadlock.
+3. Three-process circular wait.
+4. Multiple resource instance scenario.
+5. Complex deadlock scenario.
+6. Resource contention without deadlock.
+Classes
+class GraphValidator {
+public:
+    bool validateProcess(int pid);
+    bool validateResource(int rid);
+    bool validateEdge(const Edge& edge);
+    bool validateResourceCapacity();
+    QStringList getErrors();
+};
+class ScenarioManager {
+public:
+    void saveScenario(QString name);
+    void loadScenario(QString name);
+    void loadDefaultScenarios();
+    QStringList getAvailableScenarios();
+};
+4.4 Submodule 4: Detection Analytics & Performance Center
+Purpose: Compare both deadlock detection algorithms.
+Features
+- Execution time.
+- Number of visited nodes.
+- Number of edges processed.
+- Number of detected cycles.
+- Number of deadlocked processes.
+- Memory usage estimate.
+- Comparison of both algorithms.
+- Graphical performance visualization.
+Performance experiment
+Generate graphs with different sizes:
+Test	Processes	Resources
+1	5	3
+2	10	5
+3	25	10
+4	50	20
+5	100	30
+6	200	50Measure execution time against graph size.
+
+Display:
+- Execution time comparison.
+- Graph size vs execution time.
+- Nodes/edges processed.
+- Detection results.
+Use Qt Charts for line/bar charts.
+GUI design
+The Graph Editor tab should contain:
+- Left sidebar: Processes and Resources.
+- Center: Interactive graph canvas.
+- Right sidebar: Properties and resource details.
+- Bottom panel: Detection results and execution logs.
+- Top toolbar: Add, Delete, Connect, Detect, Save, Load, Reset.
+4.5 Member 1 — OS requirements
+Requirement	Implementation
+M1 Processes	fork + exec graph_engine_worker; waitpid to reap child.
+M2 IPC	Unnamed pipe sends graph input/result; named FIFO sends graph detection events.
+M3 Signals	SIGUSR1 triggers graph snapshot/export. SIGINT participates in coordinated shutdown.
+M4 Threads	Detection thread + graph statistics thread. One thread uses a non-default stack-size attribute.
+M5 Synchronization	pthread mutex protects graph data; semaphore controls access to detection jobs.
+M6 Algorithms	DFS cycle detection + matrix-based deadlock detection.
+M7 GUI	Graph Editor & Detection Qt panel.Suggested functions
+pid_t startGraphWorker();
+void sendGraphData();
+void receiveDetectionResult();
+
+void installGraphSignalHandler();
+void handleGraphSnapshotSignal();
+
+void startDetectionThread();
+void startAnalyticsThread();
+
+void lockGraph();
+void unlockGraph();
+
+void shutdownGraphModule();
+IPC requirements
+Unnamed pipe:
+Graph GUI → Graph Worker Process
+Named FIFO:
+/tmp/ds_graph_events.fifo
+The FIFO carries actual detection events and graph status updates.
+4.6 Member 1 — xv6 kernel contribution
+New system call: dlwatch(int enable)
+Purpose
+Allow an xv6 process to enable or disable deadlock-related process scheduling observation.
+Kernel changes
+1. Add a dlwatch flag to the xv6 process structure.
+2. Add a counter for watched scheduling events.
+3. Modify scheduler behavior to count scheduling events for monitored processes.
+4. Implement the system call.
+5. Return the accumulated counter when monitoring is disabled.
+Files to modify
+- kernel/syscall.h
+- kernel/syscall.c
+- kernel/sysproc.c
+- kernel/proc.h
+- kernel/proc.c
+- user/user.h
+- user/usys.pl
+- user/dlwatchtest.c
+- Makefile
+User test
+Create dlwatchtest.c that:
+1. Enables monitoring.
+2. Performs a workload.
+3. Disables monitoring.
+4. Prints the scheduling observation count.
+Deliverables
+- member1.patch
+- dlwatchtest.c
+- Test output screenshot.
+- Kernel change explanation.
+5. MEMBER 2 — BANKER'S AVOIDANCE
+Main Responsibility: Implement Banker's Algorithm to prevent the system from entering an unsafe state.
+
+This module will behave like an operating system resource allocation manager.
+
+The user should be able to create processes, define their resource requirements and test whether resource requests can safely be granted.
+5.1 Submodule 1: Resource Allocation Table Manager
+Purpose: Manage the resource allocation data used by Banker's Algorithm.
+Features
+Users can:
+1. Add processes.
+2. Add resource types.
+3. Set total resource instances.
+4. Set currently allocated resources.
+5. Set maximum resource requirements.
+6. Automatically calculate remaining needs.
+7. Modify allocation values.
+8. Reset the entire allocation state.
+Required data structures
+Available
+
+Number of currently available instances of each resource.
+
+Max
+
+Maximum resources each process may need.
+
+Allocation
+
+Resources currently allocated to each process.
+
+Need
+
+Remaining resources required by each process.
+
+Formula:
+Need = Max - Allocation
+Classes
+BankerModel
+
+Data members:
+vector<vector<int>> allocation;
+vector<vector<int>> maximum;
+vector<vector<int>> need;
+
+vector<int> available;
+vector<int> total;
+
+int processCount;
+int resourceCount;
+Functions:
+void addProcess(int pid);
+void addResource(int rid, int totalInstances);
+
+void updateAllocation(int pid, int rid, int value);
+void updateMaximum(int pid, int rid, int value);
+
+void calculateNeed();
+void calculateAvailable();
+
+bool validateInput();
+5.2 Submodule 2: Banker's Safety Algorithm
+Purpose: Determine whether the current resource allocation is in a safe state.
+Algorithm
+1. Set Work = Available.
+2. Initialize Finish[i] = false for every process.
+3. Find an unfinished process where Need[i] ≤ Work.
+4. Assume the process finishes.
+5. Add its Allocation to Work.
+6. Set Finish[i] = true.
+7. Record the process in the safe sequence.
+8. Repeat until all processes finish or no suitable process exists.
+9. If every process finishes, the state is safe.
+10. Otherwise, the state is unsafe.
+Required functions
+bool isSafeState();
+
+vector<int> getSafeSequence();
+
+bool findExecutableProcess();
+void releaseResources(int pid);
+
+void displaySafeState();
+Output
+Example:
+SYSTEM STATE: SAFE
+
+Safe Sequence:
+
+P1 → P3 → P4 → P0 → P2
+
+All processes can complete
+without entering a deadlock.
+For an unsafe state:
+SYSTEM STATE: UNSAFE
+
+No complete safe sequence exists.
+
+Some processes cannot be guaranteed
+to finish with the current allocation.
+Important: An unsafe state does not necessarily mean a deadlock already exists.
+5.3 Submodule 3: Resource Request Manager
+Purpose: Handle new resource requests from processes using the Banker's Resource Request Algorithm.
+
+This is one of the most important interactive features.
+User interaction
+The user selects:
+- Process ID.
+- Resource type.
+- Requested resource quantity.
+The system determines whether to grant or reject the request.
+Algorithm
+For a process Pi requesting Request[i]:
+1. Check Request[i] ≤ Need[i].
+2. Check Request[i] ≤ Available.
+3. Temporarily allocate the requested resources.
+4. Update Available.
+5. Update Allocation.
+6. Update Need.
+7. Run the safety algorithm.
+8. If the state remains safe, grant the request.
+9. Otherwise, roll back all temporary changes and reject the request.
+Required functions
+bool requestResources(
+    int pid,
+    vector<int> request
+);
+
+bool validateRequest(int pid);
+
+void allocateTemporarily(int pid);
+
+void rollbackAllocation(int pid);
+
+void grantRequest(int pid);
+
+void rejectRequest(int pid);
+Example output
+PROCESS: P2
+
+REQUESTED:
+R0 = 1
+R1 = 0
+R2 = 2
+
+Checking resource availability...
+
+Checking remaining process needs...
+
+Running safety algorithm...
+
+RESULT: REQUEST GRANTED
+
+System remains in a SAFE state.
+If rejected:
+RESULT: REQUEST DENIED
+
+Reason:
+The resulting allocation would
+make the system unsafe.
+5.4 Submodule 4: Safe Sequence Visualizer & Allocation Analytics
+Purpose: Visually explain the decision-making process of Banker's Algorithm.
+Features
+1. Display the Available vector.
+2. Display the Allocation matrix.
+3. Display the Max matrix.
+4. Display the Need matrix.
+5. Show Work after every iteration.
+6. Highlight the process selected at each step.
+7. Animate resource release.
+8. Display the safe sequence.
+9. Show why a process cannot execute.
+10. Display a timeline of resource allocation.
+Example matrix
+Allocation Matrix
+
+      A  B  C
+P0    0  1  0
+P1    2  0  0
+P2    3  0  2
+P3    2  1  1
+P4    0  0  2
+The GUI should show the calculations dynamically instead of simply displaying the final answer.
+Performance experiment
+Compare:
+- Safety algorithm.
+- Resource Request algorithm.
+Test with different numbers of processes and resources.
+
+Measure:
+- Execution time.
+- Number of safety checks.
+- Number of granted requests.
+- Number of rejected requests.
+- Number of unsafe states encountered.
+- Number of rollback operations.
+Display graphs:
+1. Number of processes vs execution time.
+2. Number of resources vs execution time.
+3. Granted vs rejected requests.
+4. Safety checks vs workload size.
+5.5 Member 2 — OS requirements
+Requirement	Implementation
+M1 Processes	fork + exec banker_engine_worker; waitpid reaps the child.
+M2 IPC	Unnamed pipe carries allocation matrices; named FIFO carries safe-state and resource-request events.
+M3 Signals	SIGUSR2 triggers a safety-state recalculation. SIGINT participates in coordinated shutdown.
+M4 Threads	Safety analysis thread + resource request processing thread. One thread uses a non-default stack-size attribute.
+M5 Synchronization	pthread mutex protects matrices; semaphore controls resource-request processing.
+M6 Algorithms	Banker's Safety Algorithm + Resource Request Algorithm.
+M7 GUI	Banker's Avoidance Qt panel.Suggested functions
+pid_t startBankerWorker();
+
+void sendAllocationData();
+void receiveSafetyResult();
+
+void installBankerSignalHandler();
+void handleSafetyRecalculation();
+
+void startSafetyThread();
+void startRequestThread();
+
+void lockAllocationTable();
+void unlockAllocationTable();
+
+void shutdownBankerModule();
+IPC requirements
+Unnamed pipe:
+Banker GUI → Banker Worker Process
+Named FIFO:
+/tmp/ds_banker_events.fifo
+The FIFO carries resource request decisions, safe-state updates and allocation events.
+5.6 Member 2 — xv6 kernel contribution
+New system call: setprocclaim(int max_children)
+Purpose
+Allow an xv6 process to declare its maximum number of concurrently active child processes.
+
+This represents a simplified resource-claim mechanism enforced by the kernel.
+Kernel changes
+1. Add a child-process claim limit to the process structure.
+2. Track the active child count.
+3. Modify the fork process lifecycle to check the parent's claim.
+4. Reject a new fork when the limit is reached.
+5. Update the active child count when a child is reaped.
+6. Release the child slot correctly during process cleanup.
+Files to modify
+- kernel/syscall.h
+- kernel/syscall.c
+- kernel/sysproc.c
+- kernel/proc.h
+- kernel/proc.c
+- user/user.h
+- user/usys.pl
+- user/procclaimtest.c
+- Makefile
+User test
+procclaimtest.c should:
+1. Set a child-process claim limit of 2.
+2. Attempt to create three child processes.
+3. Demonstrate that the third fork is rejected while both child slots are occupied.
+4. Wait for one child.
+5. Demonstrate that another fork can now succeed.
+This is a simplified kernel-level resource reservation demonstration, not a full implementation of Banker's Algorithm inside xv6.
+Deliverables
+- member2.patch
+- procclaimtest.c
+- Test output screenshot.
+- Kernel change explanation.
+6. MEMBER 3 — RECOVERY MANAGER
+Main Responsibility: Recover the system from detected deadlocks and restore resource availability.
+
+This module will simulate what an operating system does when deadlocked processes must be terminated or resources must be reclaimed.
+
+It will receive deadlock information from Member 1 and resource allocation information from Member 2.
+6.1 Submodule 1: Deadlock Recovery Controller
+Purpose: Provide a central recovery engine that receives deadlock information and decides how the system should recover.
+Features
+1. Receive detected deadlock information.
+2. Display affected processes.
+3. Display held resources.
+4. Display requested resources.
+5. Calculate recovery options.
+6. Execute the selected recovery strategy.
+7. Update resource availability.
+8. Verify whether the deadlock has been resolved.
+9. Generate recovery reports.
+Required classes
+RecoveryModel
+
+Data members:
+vector<int> deadlockedProcesses;
+
+vector<int> victimProcesses;
+
+vector<int> recoveredProcesses;
+
+vector<int> availableResources;
+
+bool recoveryInProgress;
+bool recoverySuccessful;
+
+int recoveryCount;
+Functions:
+void receiveDeadlockData();
+void identifyAffectedProcesses();
+
+void beginRecovery();
+void completeRecovery();
+
+void updateResourceAvailability();
+
+bool verifyRecovery();
+void resetRecovery();
+6.2 Submodule 2: Victim Selection Algorithms
+Purpose: Determine which process should be selected for recovery.
+
+The module must compare two different victim-selection strategies.
+Algorithm A: Minimum Recovery Cost
+Select the process with the lowest calculated termination cost.
+
+Factors:
+- Process priority.
+- Amount of completed work.
+- Number of allocated resources.
+- Recovery/restart cost.
+- Process importance.
+Example scoring model:
+Cost(Pi) =
+    PriorityPenalty
+    + CompletedWorkPenalty
+    + RestartPenalty
+    + ResourcePenalty
+The process with the lowest cost is selected.
+
+The weights must be configurable and documented. The score is a project-defined heuristic, not a universal OS standard.
+Algorithm B: Maximum Resource Release per Cost
+Select the process that releases the greatest amount of useful resources relative to its recovery cost.
+
+Formula:
+RecoveryEfficiency =
+    WeightedResourcesReleased / RecoveryCost
+The process with the highest efficiency is selected.
+
+This allows the system to resolve deadlocks while minimizing the cost of terminating processes.
+Required functions
+int selectMinimumCostVictim();
+
+int selectMaximumEfficiencyVictim();
+
+double calculateRecoveryCost(int pid);
+
+double calculateReleasedResources(int pid);
+
+double calculateRecoveryEfficiency(int pid);
+
+void compareVictimStrategies();
+Example output
+DEADLOCK DETECTED
+
+Affected Processes:
+P0, P2, P3
+
+Victim Selection:
+
+Minimum Cost Strategy:
+Selected P2
+
+Maximum Release Efficiency:
+Selected P3
+
+Comparison:
+Strategy A Cost = 12
+Strategy B Efficiency = 4.8
+
+Recommended Strategy:
+Maximum Release Efficiency
+The user should be able to override the recommendation and manually select a victim.
+6.3 Submodule 3: Resource Reclamation & Recovery Executor
+Purpose: Execute recovery operations.
+Recovery methods
+Method A: Process Termination
+- Abort the selected process.
+- Release all resources held by that process.
+- Update the Available vector.
+- Remove its active allocation edges.
+- Recheck the system for remaining deadlocks.
+Method B: Resource Preemption
+- Select a preemptible resource.
+- Remove its allocation from the selected victim.
+- Return the resource to the Available pool.
+- Update allocation/request matrices.
+- Recheck whether the blocked process can proceed.
+Important practical rule
+Resource preemption must include a rollback/restart policy. A process cannot simply lose an arbitrary resource if doing so leaves its operation inconsistent.
+
+For the simulator, model resources as preemptible or non-preemptible. Do not permit preemption of non-preemptible resources.
+Required functions
+bool terminateProcess(int pid);
+
+bool preemptResource(int pid, int rid);
+
+void releaseProcessResources(int pid);
+
+void updateAllocationState();
+
+void restartProcess(int pid);
+
+bool checkDeadlockResolved();
+6.4 Submodule 4: Recovery Analytics & Incident History
+Purpose: Record recovery operations and compare recovery strategies.
+Features
+1. Recovery incident history.
+2. Selected victim history.
+3. Recovery execution time.
+4. Number of processes terminated.
+5. Resources reclaimed.
+6. Recovery cost.
+7. Number of repeated recovery attempts.
+8. Successful/failed recovery status.
+9. Export recovery reports.
+10. Undo/replay of simulated recovery scenarios.
+Recovery history example
+INCIDENT #001
+
+Deadlocked Processes:
+P0, P2, P3
+
+Recovery Strategy:
+Minimum Recovery Cost
+
+Victim:
+P2
+
+Resources Reclaimed:
+R0 = 1
+R1 = 2
+
+Recovery Time:
+4.2 ms
+
+Status:
+SUCCESS
+Performance experiment
+Compare the two victim-selection algorithms using different deadlock scenarios.
+
+Measure:
+- Recovery time.
+- Total recovery cost.
+- Number of processes terminated.
+- Resources reclaimed.
+- Number of recovery iterations.
+- Percentage of successful recoveries.
+Graphs:
+1. Recovery strategy vs recovery cost.
+2. Number of processes vs recovery time.
+3. Resources reclaimed vs recovery cost.
+4. Recovery success rate.
+6.5 Member 3 — OS requirements
+Requirement	Implementation
+M1 Processes	fork + exec recovery_engine_worker; waitpid reaps child.
+M2 IPC	Unnamed pipe carries recovery commands; named FIFO carries recovery status and incident history.
+M3 Signals	SIGALRM triggers a recovery timeout/checkpoint. SIGINT participates in coordinated shutdown.
+M4 Threads	Victim selection thread + recovery execution thread. One thread uses a non-default stack-size attribute.
+M5 Synchronization	pthread mutex protects recovery state; semaphore controls recovery execution jobs.
+M6 Algorithms	Minimum recovery cost + maximum resource release per cost.
+M7 GUI	Recovery Manager Qt panel.Suggested functions
+pid_t startRecoveryWorker();
+
+void receiveDeadlockReport();
+void sendRecoveryCommand();
+
+void installRecoverySignalHandler();
+void handleRecoveryTimeout();
+
+void startVictimSelectionThread();
+void startRecoveryThread();
+
+void lockRecoveryState();
+void unlockRecoveryState();
+
+void shutdownRecoveryModule();
+IPC requirements
+Unnamed pipe:
+Recovery GUI → Recovery Worker Process
+Named FIFO:
+/tmp/ds_recovery_events.fifo
+The FIFO carries victim selection, resource reclamation and recovery completion events.
+6.6 Member 3 — xv6 kernel contribution
+New system call: recoverproc(int pid)
+Purpose
+Introduce a controlled process-recovery request in xv6.
+
+Instead of directly using the normal kill system call, the new system call will mark a target process for recovery and wake it if it is sleeping.
+Kernel changes
+1. Add a recovery_requested flag to the process structure.
+2. Implement recoverproc(pid).
+3. Locate the target process.
+4. Mark it for recovery.
+5. Wake it if it is sleeping.
+6. Modify the user-trap return path to terminate a process with a pending recovery request.
+7. Allow normal process exit and wait cleanup to reclaim its process resources.
+Files to modify
+- kernel/syscall.h
+- kernel/syscall.c
+- kernel/sysproc.c
+- kernel/proc.h
+- kernel/proc.c
+- kernel/trap.c
+- user/user.h
+- user/usys.pl
+- user/recovertest.c
+- Makefile
+User test
+recovertest.c should:
+1. Create a child process.
+2. Make the child sleep or perform a controlled workload.
+3. Call recoverproc(child_pid) from the parent.
+4. Demonstrate that the child receives the recovery request.
+5. Verify that the child exits.
+6. Verify that the parent successfully reaps it using wait.
+Important implementation note
+The system call should be implemented with appropriate xv6 process-table locking. The recovery request should be checked at a safe user-trap return point. The implementation must be tested against the exact xv6-riscv version used by the group.
+Deliverables
+- member3.patch
+- recovertest.c
+- Test output screenshot.
+- Kernel change explanation.
+7. SHARED DATA STRUCTURES — MOST IMPORTANT INTEGRATION CONTRACT
+All members MUST use the following shared structures.
+
+These definitions should be finalized before individual development begins.
+
+File: shared/include/common_types.h
+#ifndef COMMON_TYPES_H
+#define COMMON_TYPES_H
+
+#include <vector>
+#include <string>
+
+using namespace std;
+
+struct ProcessInfo {
+    int pid;
+    string name;
+    int priority;
+
+    bool active;
+    bool deadlocked;
+
+    double recoveryCost;
+};
+
+struct ResourceInfo {
+    int rid;
+    string name;
+
+    int totalInstances;
+    int availableInstances;
+
+    bool preemptible;
+};
+
+struct Edge {
+    int from;
+    int to;
+
+    string type;
+};
+
+struct DeadlockReport {
+    bool deadlockDetected;
+
+    vector<int> deadlockedProcesses;
+    vector<int> involvedResources;
+
+    string detectionAlgorithm;
+};
+
+struct ResourceSnapshot {
+    vector<ProcessInfo> processes;
+    vector<ResourceInfo> resources;
+
+    vector<vector<int>> allocation;
+    vector<vector<int>> maximum;
+    vector<vector<int>> need;
+
+    vector<int> available;
+};
+
+struct RecoveryReport {
+    bool successful;
+
+    vector<int> selectedVictims;
+    vector<int> releasedResources;
+
+    string recoveryStrategy;
+
+    double executionTime;
+};
+
+#endif
+These are the agreed conceptual data contracts. Members should not create incompatible duplicate definitions.
+
+For example:
+- Member 1 produces DeadlockReport.
+- Member 2 produces and updates ResourceSnapshot.
+- Member 3 consumes DeadlockReport and ResourceSnapshot, then produces RecoveryReport.
+All resource quantities must be non-negative. All process and resource IDs must be unique within a simulation.
+8. INTER-MODULE COMMUNICATION
+The application must allow all three modules to communicate.
+
+Use JSON Lines as the common message format.
+
+Each message must contain:
+{
+  "event": "DEADLOCK_DETECTED",
+  "source": "GRAPH_MODULE",
+  "target": "RECOVERY_MODULE",
+  "timestamp": 1790000000,
+  "payload": {
+    "processes": [0, 2, 3],
+    "resources": [0, 1]
+  }
+}
+The timestamp above is illustrative.
+Communication flow
+Member 1 → Member 2
+When a graph is created or modified:
+- Send process information.
+- Send resource information.
+- Send allocation edges.
+- Send request edges.
+- Send the current resource snapshot.
+FIFO:
+/tmp/ds_graph_to_banker.fifo
+Member 1 → Member 3
+When a deadlock is detected:
+- Send deadlocked process IDs.
+- Send involved resources.
+- Send the detection algorithm.
+- Send the current allocation state.
+FIFO:
+/tmp/ds_graph_to_recovery.fifo
+Member 2 → Member 3
+When an allocation state is updated:
+- Send Available.
+- Send Allocation.
+- Send Need.
+- Send process priorities.
+- Send resource preemptibility information.
+FIFO:
+/tmp/ds_banker_to_recovery.fifo
+Member 3 → Member 1 and Member 2
+After recovery:
+- Send recovered process IDs.
+- Send updated resource availability.
+- Send updated allocation state.
+- Send recovery status.
+FIFO:
+/tmp/ds_recovery_to_graph.fifo
+
+/tmp/ds_recovery_to_banker.fifo
+The named FIFOs must be created and removed by the application. The application must also handle missing readers, missing writers, interrupted operations and shutdown.
+Communication rules
+1. Do not exchange raw C++ object memory between processes.
+2. Serialize messages into JSON Lines.
+3. Every message must have an event type.
+4. Every message must have a source and target.
+5. Validate all received data.
+6. Never assume FIFO messages arrive as one complete read.
+7. Use message IDs or simulation IDs to prevent stale updates.
+8. Do not allow two modules to modify the same state independently.
+9. Member 2 owns the authoritative allocation snapshot.
+10. Member 3 must request a state update after completing recovery.
+9. THREADING & SYNCHRONIZATION STANDARD
+Every member must independently fulfill the threading and synchronization requirements.
+Required threads
+Member	Thread 1	Thread 2
+Member 1	Graph detection worker	Graph analytics worker
+Member 2	Safety algorithm worker	Resource request worker
+Member 3	Victim selection worker	Recovery execution workerThreads must be genuinely concurrent, not just created to satisfy the requirement.
+Non-default thread attribute
+Use a custom stack size through pthread attributes.
+
+Example:
+pthread_attr_t attr;
+
+pthread_attr_init(&attr);
+
+pthread_attr_setstacksize(
+    &attr,
+    1024 * 1024
+);
+
+pthread_create(
+    &thread,
+    &attr,
+    workerFunction,
+    argument
+);
+
+pthread_attr_destroy(&attr);
+Each member must demonstrate this independently.
+Mutex
+Use a mutex to protect the module's shared data.
+
+Examples:
+- Member 1: Graph nodes and edges.
+- Member 2: Allocation and Need matrices.
+- Member 3: Recovery state and victim history.
+Semaphore
+Use a semaphore to control access to a module's work queue.
+
+Examples:
+- Member 1: Number of pending graph detection jobs.
+- Member 2: Number of pending resource requests.
+- Member 3: Number of pending recovery jobs.
+Use sem_wait, sem_post and proper shutdown handling.
+
+Do not use a semaphore and mutex merely as unused demonstration variables.
+10. PROCESS MANAGEMENT & SIGNAL HANDLING STANDARD
+Each module must create its own helper process using:
+fork() → exec() → waitpid()
+Required behavior:
+1. Parent creates a child process.
+2. Child executes the corresponding worker executable.
+3. Parent and child exchange real data using an unnamed pipe.
+4. Child sends a result to the parent.
+5. Parent receives the result.
+6. Parent calls waitpid to reap the child.
+7. No zombies remain.
+Worker executables
+graph_engine_worker
+
+banker_engine_worker
+
+recovery_engine_worker
+Signal allocation
+To avoid conflicts between the modules:
+Signal	Owner	Purpose
+SIGUSR1	Member 1	Graph snapshot request
+SIGUSR2	Member 2	Safety recalculation
+SIGALRM	Member 3	Recovery timeout
+SIGINT	Shared application	Graceful shutdownSignal handlers should only set a volatile sig_atomic_t flag or perform other async-signal-safe operations.
+
+Do not directly update Qt widgets, acquire ordinary mutexes or execute complex algorithms inside a signal handler.
+
+Each module must register its own handler and process the resulting event safely in its normal execution context.
+11. SHARED QT APPLICATION
+All three members must develop their own Qt panel.
+
+However, the main window and navigation will be shared.
+Main window
+The shared application should have:
+Deadlock Studio
+│
+├── Dashboard
+│
+├── Graph Editor & Detection
+│
+├── Banker's Avoidance
+│
+├── Recovery Manager
+│
+├── Performance Center
+│
+├── xv6 Kernel Lab
+│
+└── System Logs
+Dashboard design
+The dashboard should display:
+- Total processes.
+- Total resource types.
+- Available resources.
+- Active requests.
+- Deadlock status.
+- System safety status.
+- Recovery status.
+- Number of recovery operations.
+- Module communication status.
+GUI rules
+1. Each member owns their panel.
+2. Each panel must work independently.
+3. All expensive operations run outside the GUI thread.
+4. Workers communicate with Qt through a thread-safe queue or queued Qt signals/slots.
+5. The GUI must never freeze.
+6. Every operation should show a loading/progress state where appropriate.
+7. Errors must be displayed clearly.
+8. The application must shut down cleanly.
+Qt widgets must only be accessed from the GUI thread.
+12. TEAM EXTRA FEATURE — 30% PROJECT MARKS
+Extra Feature Name: Deadlock Incident Replay & Smart Recovery Simulator
+This will be the major collaborative feature that distinguishes Deadlock Studio from a normal academic deadlock simulator.
+Concept
+The system will allow users to create, execute, record, replay and analyze complete deadlock incidents.
+
+A user can simulate a situation in which several processes compete for resources, cause a deadlock, trigger detection, evaluate avoidance decisions and execute recovery.
+
+The application will record the entire incident.
+Full workflow
+Step 1: Create a scenario
+
+The user creates processes and resources in the Graph Editor.
+
+Step 2: Execute resource requests
+
+The Banker module processes resource requests and determines whether they are safe.
+
+Step 3: Trigger a deadlock scenario
+
+The system executes a predefined or custom unsafe allocation scenario.
+
+Step 4: Detect the deadlock
+
+The Graph Detection module identifies the affected processes.
+
+Step 5: Send the incident
+
+The deadlock report is sent to the Recovery Manager.
+
+Step 6: Evaluate recovery strategies
+
+The Recovery Manager calculates the best victim-selection strategy.
+
+Step 7: Execute recovery
+
+The selected processes are terminated or eligible resources are preempted.
+
+Step 8: Verify the result
+
+The system checks the updated allocation state and verifies whether the deadlock has been resolved.
+
+Step 9: Record and replay
+
+The complete incident is stored and can be replayed step by step.
+Additional OS mechanism: Process Groups
+Use process groups as the extra OS mechanism.
+
+This is separate from the ordinary process creation and IPC requirements.
+Implementation
+Create a dedicated process group for each simulated incident.
+
+Use:
+- setpgid()
+- getpgid()
+- killpg()
+- waitpid()
+The group coordinator will:
+1. Create an incident process group.
+2. Launch the associated worker processes into that group.
+3. Track their process IDs.
+4. Allow the user to stop or cancel an entire simulation.
+5. Send a group-directed termination signal when necessary.
+6. Reap every child process.
+Important: Process groups are for controlling the simulation workers. Do not confuse terminating an experiment process group with terminating the simulated OS processes in the recovery model.
+GUI controls
+Add an Incident Replay panel containing:
+- Create Incident.
+- Start Simulation.
+- Pause.
+- Resume.
+- Step Forward.
+- Stop Simulation.
+- Replay Incident.
+- Export Report.
+Experiment
+Compare:
+
+Experiment A: Normal recovery without incident replay.
+
+Experiment B: Recovery with recorded incident replay and group-based cancellation.
+
+Measure:
+- Total execution time.
+- Incident cancellation time.
+- Number of remaining child processes.
+- Number of unreaped children.
+- Recovery completion time.
+Graphs:
+1. Incident size vs cancellation time.
+2. Number of worker processes vs cleanup time.
+3. Recovery execution time comparison.
+Member-wise responsibilities
+Member	Extra feature responsibility
+Member 1	Incident recording, graph snapshots and replay timeline.
+Member 2	Resource allocation snapshots, safety-state history and replayed request decisions.
+Member 3	Process-group lifecycle, incident cancellation, recovery execution and cleanup.All three members must understand the complete workflow.
+13. ALGORITHM OWNERSHIP — NO DUPLICATION
+This table is final. Do not introduce another module using the same algorithm pair.
+Member	Algorithm 1	Algorithm 2	Purpose
+1	DFS Cycle Detection	Matrix-Based Deadlock Detection	Detect deadlocks
+2	Banker's Safety Algorithm	Banker's Resource Request Algorithm	Avoid unsafe states
+3	Minimum Recovery Cost	Maximum Resource Release per Cost	Select recovery victimsAll six implementations must be independent, documented and tested.
+
+The recovery algorithms are two explicitly defined victim-selection heuristics. They must be compared using the same test scenarios.
+14. INTEGRATION CONTRACT — HOW TO AVOID COMPILATION PROBLEMS
+This is one of the most important parts of the project.
+
+Every member must develop against the shared interfaces rather than waiting for the other two members to finish.
+14.1 Required shared interface
+Create shared/include/module_interface.h.
+
+Conceptual interface:
+class ModuleInterface {
+public:
+
+    virtual ~ModuleInterface() = default;
+
+    virtual bool initialize() = 0;
+
+    virtual void start() = 0;
+
+    virtual void stop() = 0;
+
+    virtual QWidget* getPanel() = 0;
+
+    virtual bool isRunning() const = 0;
+};
+Each member implements this interface:
+class GraphModule : public ModuleInterface {
+    // Member 1
+};
+class BankerModule : public ModuleInterface {
+    // Member 2
+};
+class RecoveryModule : public ModuleInterface {
+    // Member 3
+};
+The main application should not need to know the internal algorithm implementation of each module.
+14.2 Module integration rules
+Every member MUST provide the following files:
+Deliverable	Requirement
+Header files	All public class declarations
+Source files	Complete implementations
+Qt panel	Independently working GUI
+Worker executable	Independently working child process
+Test files	Unit and integration tests
+README	Build instructions and dependencies
+CMakeLists.txt	Module build configuration
+xv6 patch	Individual kernel modifications
+xv6 user test	Working system call demonstration
+Performance graphs	At least one meaningful comparison graph
+Sample data	Reproducible test scenarios14.3 Independent build requirement
+Each member must be able to compile their own module without requiring another member's unfinished implementation.
+
+To achieve this:
+- Use common_types.h from day one.
+- Use the agreed ModuleInterface.
+- Use agreed IPC message formats.
+- Use the same C++ standard.
+- Use the same Qt version.
+- Keep internal classes private to the module.
+- Create mock/stub inputs for modules that are not yet integrated.
+- Do not include another member's .cpp files directly.
+- Do not change shared function signatures without approval.
+Each member must provide a buildable module target.
+
+Example:
+cmake -S . -B build
+cmake --build build --target graph_module
+The final group build should be:
+cmake -S . -B build
+cmake --build build -j4
+The shared build system will be configured by the integration team, with all three members responsible for making their own targets build correctly.
+14.4 Ownership of shared files
+File	Owner
+common_types.h	Team agreement; one designated maintainer
+message_protocol.h	Team agreement; one designated maintainer
+module_interface.h	Team agreement; one designated maintainer
+graph files	Member 1
+banker files	Member 2
+recovery files	Member 3
+main_window files	Shared integration responsibility
+CMakeLists.txt	Shared integration responsibility
+xv6 combined patch	All membersNo member should modify another member's module without agreement.
+15. GIT WORKFLOW
+Create one Git repository.
+Branches
+main
+
+member1-graph
+member2-banker
+member3-recovery
+
+integration
+Each member must commit their own work.
+Example commits
+Member 1:
+git add member1_graph_detection/
+git commit -m "Implement graph editor"
+Member 2:
+git add member2_bankers/
+git commit -m "Implement Banker safety algorithm"
+Member 3:
+git add member3_recovery/
+git commit -m "Implement recovery engine"
+Integration
+After independent testing:
+git checkout integration
+
+git merge member1-graph
+git merge member2-banker
+git merge member3-recovery
+Resolve conflicts and test the combined application before merging integration into main.
+
+The xv6 tree must be shared, but each member should maintain a separate patch and document their own kernel changes.
+16. TESTING REQUIREMENTS
+Each member must prepare at least five test scenarios.
+Member 1 tests
+1. Graph without deadlock.
+2. Two-process circular deadlock.
+3. Three-process deadlock.
+4. Multiple-instance resource allocation.
+5. Invalid graph input.
+Expected: Correct graph validation and detection results.
+Member 2 tests
+1. Safe resource allocation.
+2. Unsafe resource allocation.
+3. Request within available resources.
+4. Request exceeding available resources.
+5. Request exceeding remaining Need.
+Expected: Correct safe-state decisions and resource rollback.
+Member 3 tests
+1. Deadlock with one victim.
+2. Deadlock with multiple victims.
+3. Minimum-cost victim selection.
+4. Maximum-efficiency victim selection.
+5. Resource preemption with a preemptible resource.
+Expected: Correct recovery, resource reclamation and deadlock rechecking.
+Additional integration tests
+1. Graph creates a deadlock and sends it to Recovery Manager.
+2. Banker rejects an unsafe request.
+3. Recovery releases resources and updates Banker's state.
+4. Graph updates after recovery.
+5. SIGINT shuts down the complete application.
+6. All worker processes are reaped.
+7. All FIFOs are removed.
+8. All worker threads terminate safely.
+9. No GUI freezing occurs during heavy workloads.
+10. Incident Replay correctly reproduces recorded events.
+17. PROJECT DEVELOPMENT TIMELINE
+Suggested development sequence:
+Phase	Member 1	Member 2	Member 3
+Phase 1	Graph data structures	Banker matrices	Recovery data structures
+Phase 2	Graph editor	Safety algorithm	Victim selection
+Phase 3	Detection algorithms	Request algorithm	Recovery execution
+Phase 4	Graph GUI	Banker GUI	Recovery GUI
+Phase 5	IPC/processes	IPC/processes	IPC/processes
+Phase 6	Threads/synchronization	Threads/synchronization	Threads/synchronization
+Phase 7	xv6 syscall	xv6 syscall	xv6 syscall
+Phase 8	Performance graphs	Performance graphs	Performance graphs
+Phase 9	Integration testing	Integration testing	Integration testing
+Phase 10	Incident Replay	Incident Replay	Incident ReplayImportant: Do not wait until Phase 9 to start integration. Start integrating as soon as the shared interfaces and first working class implementations are available.
+18. FINAL DELIVERABLE CHECKLIST
+Member 1 — Graph Editor & Detection
+- [ ] Resource Allocation Graph editor.
+- [ ] Process and resource creation.
+- [ ] Edge management.
+- [ ] Graph validation.
+- [ ] DFS cycle detection.
+- [ ] Matrix-based deadlock detection.
+- [ ] Scenario save/load.
+- [ ] Graphical deadlock highlighting.
+- [ ] Performance comparison.
+- [ ] Qt panel.
+- [ ] fork + exec worker.
+- [ ] Unnamed pipe.
+- [ ] Named FIFO.
+- [ ] Custom signal handler.
+- [ ] SIGINT shutdown.
+- [ ] Two concurrent threads.
+- [ ] Non-default thread attribute.
+- [ ] Semaphore.
+- [ ] Mutex.
+- [ ] xv6 dlwatch syscall.
+- [ ] Kernel behavior modification.
+- [ ] xv6 user test.
+- [ ] Individual patch.
+- [ ] README.
+- [ ] Unit tests.
+Member 2 — Banker's Avoidance
+- [ ] Process manager.
+- [ ] Resource manager.
+- [ ] Allocation matrix.
+- [ ] Max matrix.
+- [ ] Need matrix.
+- [ ] Available vector.
+- [ ] Safety algorithm.
+- [ ] Safe sequence generation.
+- [ ] Resource Request algorithm.
+- [ ] Temporary allocation.
+- [ ] Rollback mechanism.
+- [ ] Safe-state visualizer.
+- [ ] Performance comparison.
+- [ ] Qt panel.
+- [ ] fork + exec worker.
+- [ ] Unnamed pipe.
+- [ ] Named FIFO.
+- [ ] Custom signal handler.
+- [ ] SIGINT shutdown.
+- [ ] Two concurrent threads.
+- [ ] Non-default thread attribute.
+- [ ] Semaphore.
+- [ ] Mutex.
+- [ ] xv6 setprocclaim syscall.
+- [ ] Kernel behavior modification.
+- [ ] xv6 user test.
+- [ ] Individual patch.
+- [ ] README.
+- [ ] Unit tests.
+Member 3 — Recovery Manager
+- [ ] Deadlock report receiver.
+- [ ] Recovery controller.
+- [ ] Minimum-cost victim selection.
+- [ ] Maximum-efficiency victim selection.
+- [ ] Process termination.
+- [ ] Resource preemption.
+- [ ] Resource reclamation.
+- [ ] Recovery verification.
+- [ ] Incident history.
+- [ ] Recovery analytics.
+- [ ] Performance comparison.
+- [ ] Qt panel.
+- [ ] fork + exec worker.
+- [ ] Unnamed pipe.
+- [ ] Named FIFO.
+- [ ] Custom signal handler.
+- [ ] SIGINT shutdown.
+- [ ] Two concurrent threads.
+- [ ] Non-default thread attribute.
+- [ ] Semaphore.
+- [ ] Mutex.
+- [ ] xv6 recoverproc syscall.
+- [ ] Kernel behavior modification.
+- [ ] xv6 user test.
+- [ ] Individual patch.
+- [ ] README.
+- [ ] Unit tests.
+Whole group
+- [ ] Shared Qt main window.
+- [ ] Three integrated modules.
+- [ ] Shared data structures.
+- [ ] IPC between all modules.
+- [ ] Coordinated shutdown.
+- [ ] Incident Replay feature.
+- [ ] Process-group management.
+- [ ] Experiment graphs.
+- [ ] Combined xv6 patch.
+- [ ] xv6 builds and boots in QEMU.
+- [ ] Final report.
+- [ ] Screenshots and demonstration videos.
+- [ ] Git history.
+- [ ] Full application build on lab machines.
+19. FINAL PROJECT QUALITY TARGET
+The following are additional quality targets, not separate mandatory requirements from the lab guide.
+
+The final application should demonstrate:
+1. Real interaction: The user can create processes and resources rather than only selecting static examples.
+2. Correct algorithms: Every algorithm produces mathematically correct results.
+3. Visual explanations: The application shows how and why an algorithm reached its result.
+4. Real OS mechanisms: Processes, pipes, FIFOs, signals, threads and synchronization actually operate.
+5. Independent development: Each member can demonstrate their module without depending on unfinished work.
+6. Meaningful experiments: Performance graphs use reproducible test data and measured results.
+7. Professional GUI: Clean navigation, understandable visualizations, status indicators and activity logs.
+8. Kernel customization: Three working xv6 system calls, three linked kernel behavior changes and three user-space tests.
+9. Robust integration: No orphaned workers, zombies, leaked FIFOs or frozen GUI.
+10. Complete documentation: Every member can explain their algorithms, OS concepts, code structure and kernel modifications.
+20. FINAL TEAM RULES
+Rule 1: Every member owns exactly one major module and independently completes its full requirements.
+
+Rule 2: Each member must have at least four functional submodules, as defined in this specification.
+
+Rule 3: No member should depend on another member's unfinished implementation to compile their own module.
+
+Rule 4: All members must use the shared data structures and communication protocol.
+
+Rule 5: All modules must compile independently before final integration.
+
+Rule 6: Every module must have its own Qt panel, worker executable, tests and README.
+
+Rule 7: Each member must implement their own xv6 system call, kernel modification and user-space test.
+
+Rule 8: All three members contribute to the Incident Replay & Smart Recovery feature.
+
+Rule 9: All algorithms must be implemented by the group, not copied as prebuilt solutions.
+
+Rule 10: Every member must understand the entire application because the instructor may ask any member about any part during the viva.
+FINAL PROJECT DEFINITION
+Deadlock Studio is a modular, process-based operating system resource management platform that provides interactive resource allocation graph construction, deadlock detection, safe resource allocation through Banker's Algorithm, and intelligent deadlock recovery through victim selection and resource reclamation. It integrates Linux process management, IPC, signals, multithreading, synchronization, algorithmic performance analysis, Qt visualization and customized xv6 kernel functionality into one unified desktop application.
+Important technical decisions before everyone starts
+There are five things I particularly want your group to finalize before distributing the work.
+
+1. Use xv6-riscv consistently. All three members must use the same xv6 source version and toolchain. Do not let one member work on xv6-public while another uses xv6-riscv.
+
+2. Agree on the shared headers first. common_types.h, message_protocol.h and module_interface.h should be committed before the members develop their individual modules.
+
+3. Use independent mock data. Member 3 should not have to wait for Member 1's graph detector to test recovery. Member 1 should not need Member 2's Banker implementation to test detection.
+
+4. Be careful with resource recovery. The simulator's processes are modeled processes, whereas the Linux worker processes are actual OS processes. Keep these two separate. Otherwise, a recovery operation could accidentally terminate the actual application worker.
+
+5. Keep the kernel modifications manageable. The three proposed xv6 system calls are deliberately scoped to demonstrate distinct kernel behaviors. Their locking, process lifecycle and cleanup logic must be tested carefully.
+
+My recommendation: Distribute the three main member sections and the common architecture immediately. Have all three members first implement their own data structures, public interfaces and independent build targets. Once these compile, they can develop their algorithms, GUI and Linux OS requirements in parallel without waiting for one another.
+
+This structure gives you four functional submodules per member, six distinct algorithm implementations, three xv6 system calls, three independent Qt panels and one collaborative extra feature—all aligned with the project brief.
+
+PROVIDE THESE ALL FOR THIS PROJECT[Project Specification Document
+
+BSCSev -V-A
+
+Project No. Section
+Project Title Date
+Member Name Reg. No. Module owned
+Member 1
+Member 2
+Member 3
+Instructions: Write in short phrases (one line per cell), in your own words. Every module must cover all rows M1–M7
+and xv6. Grey hints show what to write; delete them. Submit at Week 6 as PDF named &lt;ProjectNo&gt;_Specification.pdf.
+Keep it to about 4 pages.
+1. Project Overview
+3–4 lines: what the system does and who uses it.
+
+2. Architecture Diagram
+One simple diagram: processes as boxes, pipes and FIFOs as labelled arrows, one colour per member.
+
+IDs | Names
+
+Project No. ______ | Page 2
+
+3. Module Specification
+Requirement Member 1: __________ Member 2: __________ Member 3: __________
+Feature
+what the module does
+M1 Processes
+child processes (fork +
+exec)
+M2 IPC
+pipe and FIFO, from
+→ to
+M3 Signals
+signal and what the
+handler does
+M4 Threads
+threads; which has a
+non-default attribute
+M5 Sync
+semaphore and mutex,
+on what data
+M6 Algorithms
+Algorithm A vs.
+Algorithm B
+M6 Experiment
+x-axis vs. y-axis of the
+graph
+M7 GUI panel
+what the panel shows
+xv6 syscall
+name(arguments)
+xv6 kernel
+change
+what the kernel does
+differently
+
+4. Integration Between Modules
+From To Channel (pipe / FIFO) Data sent
+Member _ Member _
+Member _ Member _
+Member _ Member _
+
+IDs | Names
+
+Project No. ______ | Page 3
+
+5. Extra Feature (Group)
+Feature name
+New mechanism used
+not used in any module
+GUI control
+Experiment
+x-axis vs. y-axis
+Member 1 part
+Member 2 part
+Member 3 part
+
+6. Key Test Cases (optional for now)
+Two tests per member and two for the whole system. Include at least one failure case each (killed process, Ctrl+C,
+closed pipe).
+Owner Test Expected result
+Member 1
+Member 1
+Member 2
+Member 2
+Member 3
+Member 3
+Group
+Group
+
+7. Declaration
+This specification is our own work. We understand that an F grade will be given for copied work.
+Member Name Signature
+Member 1
+Member 2
+Member 3
+
+Instructor Review
+Outcome ☐ Approved ☐ Approved with changes ☐ Resubmit by: __________
+Changes required
+Signature / Date]
+Below is the completed G4 Project Specification Document, following your instructor's exact template and populated specifically for Deadlock Studio.
+
+I've kept it formal, concise and suitable for submission as a PDF of approximately four pages. Names, registration numbers and signatures are left blank for your group to fill in.
+AIR UNIVERSITY ISLAMABAD
+Department of Computer Science
+Faculty of Computing & Artificial Intelligence
+Operating Systems Lab (CS-325L)
+PROJECT SPECIFICATION DOCUMENT
+BSCS – Semester V – Section A
+Field	Details
+Project No.	G4
+Section	V-A
+Project Title	Deadlock Studio – Graph Editor & Detection, Banker's Avoidance and Recovery Manager
+Date	25 November 2026Group Members
+Member	Name	Registration No.	Module Owned
+Member 1	__________________	__________________	Graph Editor & Detection
+Member 2	__________________	__________________	Banker's Avoidance
+Member 3	__________________	__________________	Recovery Manager1. Project Overview
+Deadlock Studio is an interactive desktop application that demonstrates operating system deadlock management and resource allocation. It allows users to create resource allocation graphs, detect deadlocks, prevent unsafe resource allocation using Banker's Algorithm and recover from deadlocks through process termination and resource preemption. The system provides graphical visualization, algorithm comparisons, performance analysis and customized xv6 kernel demonstrations. It is designed for students and instructors to understand and experiment with operating system resource management.
+2. Architecture Diagram
+The application consists of one shared Qt GUI, three independent module processes and their respective worker processes. Modules communicate using unnamed pipes and named FIFOs.
+                 DEADLOCK STUDIO
+                  SHARED QT GUI
+                       |
+          +------------+------------+
+          |            |            |
+          v            v            v
+    MEMBER 1       MEMBER 2      MEMBER 3
+    GRAPH &        BANKER'S      RECOVERY
+    DETECTION      AVOIDANCE     MANAGER
+          |            |            |
+          v            v            v
+    Graph Worker  Banker Worker  Recovery Worker
+          |            |            |
+          +------------+------------+
+                       |
+              IPC COMMUNICATION
+                       |
+          +------------+------------+
+          |            |            |
+       Named FIFO   Named FIFO   Named FIFO
+          |            |            |
+          v            v            v
+       Graph       Banker        Recovery
+       Events      Events        Events
+
+              SHARED XV6 KERNEL
+          +------------+------------+
+          |            |            |
+       dlwatch    setprocclaim   recoverproc
+          |            |            |
+          v            v            v
+       User Test   User Test     User Test
+Communication: Unnamed pipes connect each module's GUI-side controller with its worker process. Named FIFOs exchange module events and resource information. All modules are coordinated through the shared Qt application.
+3. Module Specification
+Member 1: Graph Editor & Detection
+Requirement	Specification
+Feature	Interactive resource allocation graph creation, editing, validation and deadlock analysis.
+M1 Processes	Creates graph_engine_worker using fork + exec; parent collects results and reaps child using waitpid.
+M2 IPC	Unnamed pipe: Graph Controller → Graph Worker; FIFO: /tmp/ds_graph_events.fifo carries graph updates and detection events.
+M3 Signals	SIGUSR1 generates a graph snapshot; SIGINT initiates graceful module shutdown.
+M4 Threads	Graph Detection Thread and Graph Analytics Thread; analytics thread uses a custom stack size.
+M5 Sync	Semaphore controls pending detection jobs; mutex protects graph nodes, edges and shared graph data.
+M6 Algorithms	DFS Cycle Detection vs. Matrix-Based Deadlock Detection.
+M6 Experiment	X-axis: Number of processes/graph size; Y-axis: Detection execution time (ms).
+M7 GUI panel	Graph editor with process/resource nodes, request/allocation edges, deadlock highlighting and detection results.
+xv6 syscall	dlwatch(int enable)
+xv6 kernel change	Adds process monitoring flag and scheduling-event counter; scheduler tracks monitored processes.Member 2: Banker's Avoidance
+Requirement	Specification
+Feature	Manages resource allocation, calculates safe sequences and evaluates resource requests before granting them.
+M1 Processes	Creates banker_engine_worker using fork + exec; parent collects results and reaps child using waitpid.
+M2 IPC	Unnamed pipe: Banker Controller → Banker Worker; FIFO: /tmp/ds_banker_events.fifo carries allocation and safety events.
+M3 Signals	SIGUSR2 triggers safety-state recalculation; SIGINT initiates graceful module shutdown.
+M4 Threads	Safety Analysis Thread and Resource Request Thread; request thread uses a custom stack size.
+M5 Sync	Semaphore controls pending resource requests; mutex protects Available, Allocation, Max and Need matrices.
+M6 Algorithms	Banker's Safety Algorithm vs. Banker's Resource Request Algorithm.
+M6 Experiment	X-axis: Number of processes; Y-axis: Algorithm execution time (ms).
+M7 GUI panel	Resource allocation tables, Available/Max/Need matrices, safety status, safe sequence and request decisions.
+xv6 syscall	setprocclaim(int max_children)
+xv6 kernel change	Adds a child-process claim limit; fork checks the parent's limit and wait reclaims an available child slot.Member 3: Recovery Manager
+Requirement	Specification
+Feature	Resolves detected deadlocks using victim selection, process termination and resource preemption.
+M1 Processes	Creates recovery_engine_worker using fork + exec; parent collects results and reaps child using waitpid.
+M2 IPC	Unnamed pipe: Recovery Controller → Recovery Worker; FIFO: /tmp/ds_recovery_events.fifo carries recovery commands and status events.
+M3 Signals	SIGALRM triggers recovery timeout/checkpoint handling; SIGINT initiates graceful module shutdown.
+M4 Threads	Victim Selection Thread and Recovery Execution Thread; execution thread uses a custom stack size.
+M5 Sync	Semaphore controls pending recovery jobs; mutex protects recovery state, victim history and resource updates.
+M6 Algorithms	Minimum Recovery Cost vs. Maximum Resource Release per Cost.
+M6 Experiment	X-axis: Number of deadlocked processes; Y-axis: Recovery execution time (ms).
+M7 GUI panel	Deadlock incident details, victim selection, recovery controls, reclaimed resources and recovery history.
+xv6 syscall	recoverproc(int pid)
+xv6 kernel change	Adds a recovery-request flag; kernel marks the target process for recovery, wakes it if sleeping and terminates it at a safe user-trap return point.Note: Every module independently implements all seven Linux requirements and its own xv6 system call, kernel behavior modification and user-space test program.
+4. Integration Between Modules
+From	To	Channel	Data Sent
+Member 1: Graph Detection	Member 2: Banker's Avoidance	Named FIFO	Process/resource information, allocation state and request edges.
+Member 1: Graph Detection	Member 3: Recovery Manager	Named FIFO	Deadlock report, affected processes, involved resources and allocation details.
+Member 2: Banker's Avoidance	Member 3: Recovery Manager	Named FIFO	Available, Allocation, Need matrices and resource information.Return communication: Recovery Manager sends updated allocation snapshots, reclaimed resources and recovery status to Graph Detection and Banker's Avoidance through their respective named FIFOs.
+
+Shared communication format: JSON Lines with event type, source, target, timestamp and payload.
+
+Application integration: All three Qt panels are connected through a shared main window. Each module maintains its own worker processes, threads, synchronization and internal data.
+5. Extra Feature (Group)
+Requirement	Specification
+Feature Name	Deadlock Incident Replay & Smart Recovery Simulator
+New Mechanism Used	Linux Process Groups using setpgid(), getpgid() and killpg(); not used in the individual module requirements.
+GUI Control	Create Incident, Start, Pause, Resume, Step Forward, Stop and Replay controls.
+Experiment	Compare normal simulation cleanup with process-group-based cancellation.
+X-axis vs. Y-axis	X-axis: Number of worker processes; Y-axis: Incident cancellation and cleanup time (ms).
+Member 1 Part	Records graph snapshots, deadlock events and replay timeline.
+Member 2 Part	Records resource allocation snapshots, safety states and request decisions.
+Member 3 Part	Implements process-group management, incident cancellation, recovery execution and worker cleanup.Feature Description: The system records a complete deadlock incident, including graph changes, resource requests, detection results and recovery operations. Users can replay the incident step by step, inspect decisions and cancel an entire simulation using process-group control. The experiment measures cancellation time and verifies that all worker processes are properly cleaned up.
+6. Key Test Cases
+Owner	Test	Expected Result
+Member 1	Create a circular resource allocation graph and run detection.	Correctly identifies and highlights the deadlocked processes.
+Member 1	Terminate the graph worker unexpectedly during detection.	Parent detects worker failure, reaps the child and reports the error without freezing the GUI.
+Member 2	Submit a resource request that would result in an unsafe state.	Request is rejected and all temporary allocations are rolled back.
+Member 2	Submit a request exceeding available resources.	Request is denied without changing the allocation matrices.
+Member 3	Execute recovery on a detected deadlock using victim selection.	Selected victim's resources are reclaimed and deadlock status is rechecked.
+Member 3	Attempt resource preemption on a non-preemptible resource.	Operation is rejected and the resource allocation remains unchanged.
+Group	Execute a complete deadlock detection, avoidance and recovery scenario.	All three modules exchange correct data and display updated system state.
+Group	Press Ctrl+C during an active simulation.	All modules shut down, child processes are reaped, threads terminate and named FIFOs are removed.7. Declaration
+We declare that this project specification represents our group's own proposed design and work. We understand the university's academic integrity policy and acknowledge that copied work may result in an F grade.
+Member	Name	Signature
+Member 1	__________________________	__________________
+Member 2	__________________________	__________________
+Member 3	__________________________	__________________Instructor Review
+Outcome:
+
+☐ Approved
+
+☐ Approved with changes
+
+☐ Resubmit by: __________________
+
+Changes Required:
+Instructor Signature: ______________________
+
+Date: ______________________
+Before submitting — important checks
+There are a few technical details worth confirming with your instructor:
+1. xv6 system calls: dlwatch, setprocclaim and recoverproc are proposed custom system calls, not existing xv6 calls. Their implementations must be compatible with your lab's xv6 version.
+2. Signals: SIGINT is handled by all three modules through coordinated shutdown; the other signals are individually assigned.
+3. Performance graphs: Use actual measured execution times, not manually entered values.
+4. Process Groups: This is the group's additional OS mechanism and is separate from the normal worker-process creation requirements.
+Recommended filename: G4_Specification.pdf
+
+The document is ready for your group to fill in its member details and submit after instructor review.
+Continued from Project Module Planning
+
+briefly tell me where and how this project will be made in vmware ubuntu machine in vs code there .......... do this this this now start code
+Yes. You will build the entire Deadlock Studio project inside Ubuntu running in VMware, using VS Code installed inside Ubuntu. All three members should use the same environment and project structure.
+1. Where everything will be made
+Your Windows PC
+VMware Workstation
+Ubuntu Linux
+VS Code
+Deadlock-Studio/
+
+All source code, modules, GUI, algorithms, tests and documentation
+ member1_graph_detection/
+ member2_bankers/
+ member3_recovery/
+ shared/ and app/
+ xv6/
+2. Install these inside Ubuntu
+Open Ubuntu Terminal:
+sudo apt update && sudo apt upgrade -y
+
+sudo apt install -y \
+build-essential cmake git \
+gdb pkg-config \
+qt6-base-dev qt6-base-dev-tools \
+qt6-tools-dev qt6-tools-dev-tools \
+libqt6charts6-dev \
+libpthread-stubs0-dev \
+qemu-system-misc \
+gcc-riscv64-unknown-elf \
+binutils-riscv64-unknown-elf \
+opensbi
+Install VS Code inside Ubuntu, then open its terminal.
+3. Create the project
+Run these commands:
+mkdir -p ~/Projects/Deadlock-Studio
+
+cd ~/Projects/Deadlock-Studio
+
+code .
+Everything will be developed in this folder.
+4. Start coding — create the first working application
+We will develop in stages:
+1. Shared project structure and Qt application.
+2. Three independent module interfaces and panels.
+3. Deadlock detection algorithms.
+4. Banker's algorithms.
+5. Recovery algorithms.
+6. Linux processes, IPC, signals, threads and synchronization.
+7. xv6 kernel modifications.
+8. Integration and extra feature.
+Start with Stage 1 now. This creates the actual Qt desktop application with all three module tabs, ready for individual development.
+
+Open the VS Code terminal inside Ubuntu and paste:
+cd ~/Projects/Deadlock-Studio
+
+mkdir -p shared/include shared/src
+mkdir -p app
+mkdir -p member1_graph_detection/{include,src,gui,processes,tests}
+mkdir -p member2_bankers/{include,src,gui,processes,tests}
+mkdir -p member3_recovery/{include,src,gui,processes,tests}
+mkdir -p xv6/user_tests
+mkdir -p experiments/{member1,member2,member3,team}
+mkdir -p scripts docs
+File 1: CMakeLists.txt
+cmake_minimum_required(VERSION 3.16)
+
+project(DeadlockStudio VERSION 1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set(CMAKE_AUTOMOC ON)
+
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+
+add_executable(DeadlockStudio
+    app/main.cpp
+    app/main_window.cpp
+    app/main_window.h
+)
+
+target_link_libraries(DeadlockStudio PRIVATE Qt6::Widgets)
+
+target_include_directories(DeadlockStudio PRIVATE
+    shared/include
+    member1_graph_detection/include
+    member2_bankers/include
+    member3_recovery/include
+)
+File 2: app/main.cpp
+#include <QApplication>
+#include "main_window.h"
+
+int main(int argc, char *argv[])
+{
+    QApplication app(argc, argv);
+
+    QApplication::setApplicationName("Deadlock Studio");
+
+    MainWindow window;
+
+    window.show();
+
+    return app.exec();
+}
+File 3: app/main_window.h
+#ifndef MAIN_WINDOW_H
+#define MAIN_WINDOW_H
+
+#include <QMainWindow>
+#include <QTabWidget>
+
+class MainWindow : public QMainWindow
+{
+    Q_OBJECT
+
+public:
+    explicit MainWindow(QWidget *parent = nullptr);
+
+private:
+    QTabWidget *tabs;
+
+    QWidget* createDashboard();
+    QWidget* createGraphPanel();
+    QWidget* createBankerPanel();
+    QWidget* createRecoveryPanel();
+};
+
+#endif
+File 4: app/main_window.cpp
+#include "main_window.h"
+
+#include <QLabel>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QPushButton>
+#include <QFrame>
+
+MainWindow::MainWindow(QWidget *parent)
+    : QMainWindow(parent)
+{
+    setWindowTitle("Deadlock Studio | OS Resource Management");
+    resize(1200, 750);
+
+    tabs = new QTabWidget(this);
+
+    tabs->addTab(createDashboard(), "Dashboard");
+    tabs->addTab(createGraphPanel(), "Graph Detection");
+    tabs->addTab(createBankerPanel(), "Banker's Avoidance");
+    tabs->addTab(createRecoveryPanel(), "Recovery Manager");
+
+    setCentralWidget(tabs);
+}
+
+QWidget* MainWindow::createDashboard()
+{
+    QWidget *page = new QWidget;
+    QVBoxLayout *layout = new QVBoxLayout(page);
+
+    QLabel *title = new QLabel("DEADLOCK STUDIO");
+    title->setStyleSheet(
+        "font-size: 28px; font-weight: bold; color: #2563eb;"
+    );
+
+    QLabel *subtitle = new QLabel(
+        "Operating System Resource Management Platform"
+    );
+
+    layout->addWidget(title);
+    layout->addWidget(subtitle);
+
+    QHBoxLayout *cards = new QHBoxLayout;
+
+    QStringList names = {
+        "Processes",
+        "Resources",
+        "Deadlock Status",
+        "System Safety"
+    };
+
+    QStringList values = {
+        "0",
+        "0",
+        "No Deadlock",
+        "Not Analyzed"
+    };
+
+    for (int i = 0; i < names.size(); i++) {
+        QFrame *card = new QFrame;
+        card->setFrameShape(QFrame::StyledPanel);
+        card->setStyleSheet(
+            "QFrame { background: #202b3c; border-radius: 10px; "
+            "padding: 15px; }"
+        );
+
+        QVBoxLayout *cardLayout = new QVBoxLayout(card);
+
+        QLabel *name = new QLabel(names[i]);
+        QLabel *value = new QLabel(values[i]);
+
+        name->setStyleSheet("color: #cbd5e1; font-size: 14px;");
+        value->setStyleSheet(
+            "color: white; font-size: 20px; font-weight: bold;"
+        );
+
+        cardLayout->addWidget(name);
+        cardLayout->addWidget(value);
+
+        cards->addWidget(card);
+    }
+
+    layout->addLayout(cards);
+
+    QLabel *description = new QLabel(
+        "Select a module from the navigation tabs to begin."
+    );
+
+    description->setStyleSheet("font-size: 16px; padding: 20px;");
+
+    layout->addWidget(description);
+    layout->addStretch();
+
+    return page;
+}
+
+QWidget* MainWindow::createGraphPanel()
+{
+    QWidget *page = new QWidget;
+    QVBoxLayout *layout = new QVBoxLayout(page);
+
+    QLabel *title = new QLabel("GRAPH EDITOR & DETECTION");
+
+    title->setStyleSheet(
+        "font-size: 24px; font-weight: bold;"
+    );
+
+    QLabel *description = new QLabel(
+        "Create processes and resources, construct Resource "
+        "Allocation Graphs and detect deadlocks."
+    );
+
+    QPushButton *createProcess = new QPushButton("Add Process");
+    QPushButton *createResource = new QPushButton("Add Resource");
+    QPushButton *detect = new QPushButton("Detect Deadlock");
+
+    layout->addWidget(title);
+    layout->addWidget(description);
+    layout->addWidget(createProcess);
+    layout->addWidget(createResource);
+    layout->addWidget(detect);
+    layout->addStretch();
+
+    return page;
+}
+
+QWidget* MainWindow::createBankerPanel()
+{
+    QWidget *page = new QWidget;
+    QVBoxLayout *layout = new QVBoxLayout(page);
+
+    QLabel *title = new QLabel("BANKER'S AVOIDANCE");
+
+    title->setStyleSheet(
+        "font-size: 24px; font-weight: bold;"
+    );
+
+    QLabel *description = new QLabel(
+        "Manage resource allocation, calculate safe sequences "
+        "and evaluate resource requests."
+    );
+
+    QPushButton *safety = new QPushButton("Run Safety Algorithm");
+    QPushButton *request = new QPushButton("Request Resources");
+
+    layout->addWidget(title);
+    layout->addWidget(description);
+    layout->addWidget(safety);
+    layout->addWidget(request);
+    layout->addStretch();
+
+    return page;
+}
+
+QWidget* MainWindow::createRecoveryPanel()
+{
+    QWidget *page = new QWidget;
+    QVBoxLayout *layout = new QVBoxLayout(page);
+
+    QLabel *title = new QLabel("RECOVERY MANAGER");
+
+    title->setStyleSheet(
+        "font-size: 24px; font-weight: bold;"
+    );
+
+    QLabel *description = new QLabel(
+        "Select recovery victims, reclaim resources and "
+        "resolve detected deadlocks."
+    );
+
+    QPushButton *analyze = new QPushButton("Analyze Victims");
+    QPushButton *recover = new QPushButton("Start Recovery");
+
+    layout->addWidget(title);
+    layout->addWidget(description);
+    layout->addWidget(analyze);
+    layout->addWidget(recover);
+    layout->addStretch();
+
+    return page;
+}
+5. Compile and run the application
+In VS Code terminal:
+cd ~/Projects/Deadlock-Studio
+
+cmake -S . -B build
+
+cmake --build build -j4
+
+./build/DeadlockStudio
+Expected first milestone
+learnqt.guide
+You should get a desktop application with:
+- Dashboard
+- Graph Editor & Detection
+- Banker's Avoidance
+- Recovery Manager
+The buttons are currently UI placeholders; we will implement their actual functionality in the next stages.
+6. Git initialization
+Once the application builds:
+git init
+
+git add .
+
+git commit -m "Initial Deadlock Studio Qt application"
+7. How the three members will work
+Member	VS Code working folder
+Member 1	member1_graph_detection/
+Member 2	member2_bankers/
+Member 3	member3_recovery/
+All three will use the same repository, shared headers and integration architecture.
+
+One important thing: Don't start xv6 modifications yet. First establish the shared application and module interfaces so that everyone's code remains compatible.
+Your immediate task
+Run the code above in Ubuntu and tell me:
+- Does the Qt application open?
+- Are all four tabs visible?
+- Did CMake build successfully?
+Then we'll start Stage 2: actual Graph Editor & Detection implementation, including process/resource data structures, graph visualization, DFS cycle detection and matrix-based deadlock detection.
+
+and how it is going to be shared among all members githiub or what
+Yes. You should use GitHub to share the project among all 3 members. This is the best approach because everyone can work on their own module simultaneously without sending ZIP files repeatedly.
+1. How the collaboration will work
+GitHub — Deadlock-Studio repository
+One central project repository shared with all 3 members
+Member 1
+
+Graph Editor & Detection
+Member 2
+
+Banker's Avoidance
+Member 3
+
+Recovery Manager
+Integration branch
+Combines and tests all three modules
+2. Who works on what?
+Person	GitHub branch	Work
+You / Member 1	member1-graph	Graph editor and detection
+Member 2	member2-banker	Banker's algorithm
+Member 3	member3-recovery	Recovery manager
+All three members will have the same complete project folder on their own Ubuntu VMware machines.
+
+Each member edits their own module in VS Code and pushes their changes to GitHub.
+3. Initial setup — your machine
+First, create a GitHub repository:
+1. Open GitHub.
+2. Create a new repository named Deadlock-Studio.
+3. Set it to Private.
+4. Add all three members as collaborators through Settings → Collaborators.
+Then, in your Ubuntu terminal:
+cd ~/Projects/Deadlock-Studio
+
+git init
+git add .
+git commit -m "Initial Qt application scaffold"
+
+git branch -M main
+git remote add origin https://github.com/YOUR_USERNAME/Deadlock-Studio.git
+git push -u origin main
+Replace YOUR_USERNAME with your GitHub username.
+4. Each member downloads the project
+On each member's Ubuntu VMware machine:
+mkdir -p ~/Projects
+cd ~/Projects
+
+git clone https://github.com/YOUR_USERNAME/Deadlock-Studio.git
+
+cd Deadlock-Studio
+code .
+They now have the complete project in VS Code.
+5. How each member pushes their work
+For example, Member 2:
+git checkout -b member2-banker
+
+# Work on the Banker's module
+
+git add .
+git commit -m "Implement Banker's algorithm"
+git push -u origin member2-banker
+Member 1 and Member 3 follow the same process using their own branch names.
+
+When a member finishes a feature, they create a Pull Request on GitHub. You review it and merge it into the integration branch after testing.
+6. Important rules
+- Never let all three members edit the same files simultaneously.
+- Shared files and interfaces should be agreed upon before module development.
+- Each member commits their own work regularly.
+- Never directly push unfinished work into main.
+- Keep the xv6 patches separate by member, then combine and test them.
+- Integrate modules regularly, not just at the end.
+My recommendation: You should act as the integration lead. You maintain the main application, shared interfaces and final integration, while the other two members independently develop their modules.
+
+This way, everyone can work from their own laptop/VMware Ubuntu machine, and GitHub keeps the project synchronized.
+
+ubuntu@ubuntu2404:~$ mkdir -p ~/Projects/Deadlock-Studio
+
+cd ~/Projects/Deadlock-Studio
+
+code .
+Command 'code' not found, but can be installed with:
+sudo snap install code
+ubuntu@ubuntu2404:~/Projects/Deadlock-Studio$ code .
+Command 'code' not found, but can be installed with:
+sudo snap install code
+ubuntu@ubuntu2404:~/Projects/Deadlock-Studio$ ^C
+ubuntu@ubuntu2404:~/Projects/Deadlock-Studio$ sudo snap install code
+error: This revision of snap "code" was published using classic confinement
+       and thus may perform arbitrary system changes outside of the security
+       sandbox that snaps are usually confined to, which may put your system at
+       risk.
+
+       If you understand and want to proceed repeat the command including
+       --classic.
+ubuntu@ubuntu2404:~/Projects/Deadlock-Studio$ code .
+Command 'code' not found, but can be installed with:
+sudo snap install code
+ubuntu@ubuntu2404:~/Projects/Deadlock-Studio$
+This is normal. VS Code is not installed yet. Ubuntu is telling you to approve classic confinement for the Snap package.
+
+Run this command:
+sudo snap install code --classic
+Enter your Ubuntu password if requested. (The password won't appear while typing.)
+
+Wait for installation to complete, then run:
+code --version
+If it displays a version number, VS Code is installed successfully.
+
+Now open your project:
+cd ~/Projects/Deadlock-Studio
+code .
+That's it. VS Code should open with your Deadlock-Studio folder.
+
+If installation fails, send me the exact terminal error.
+
+Deadlock_Studio_AI_Ready_Master_Implementation_Specification.docxDocumentDeadlock_Studio_Final_Team_Project_Plan.docxDocument
+complete the member 1 part and give me full code folder make sure not to miss any requirement any single small to big thing if there is ui it must be really good and appealing as the worlds best ui/ux designer will make it easy to navigate and make sure to fulfill everything properly it must not go out of the context be very accurate  make sure the project and project folder follows all necessary and organized and best programmer developer practices structures etc
+Worked for 15m 43s
+I’ll build Member 1 — Graph Editor & Detection as a complete, independently runnable C++17/Qt 6 module inside the agreed Deadlock-Studio repository structure.
+
+I’m using your two uploaded project documents as the requirements baseline. This means Member 1 will include more than just a graph UI and DFS: it must also cover multiple-instance deadlock detection, validation, six predefined scenarios, analytics, Linux process/IPC/thread/synchronization requirements, and the dlwatch xv6 contribution. The other two members’ modules will remain integration-ready interfaces—not fake implementations of their work.
+
+The Member 1 implementation now has the core graph algorithms and six required sample scenarios. I also ran a standalone C++ smoke test against the core engine: the no-deadlock, two-process, three-process, multiple-instance, complex, contention, and multiple-instance deadlock cases passed. The Qt desktop build and xv6 kernel patch still need verification on your Ubuntu VM and the team’s pinned xv6 version.
+
+I've prepared the Member 1 — Graph Editor & Detection project folder.
+Deadlock-Studio-Member1.zip
+Complete project folder • 74 files • C++17 / Qt 6
+Prepared
+Download the complete Member 1 code folder⁠
+What's included
+The implementation follows Member 1's assigned responsibilities in your master specification and team blueprint. Deadlock_Studio_AI_Ready_Master_Implementation_Specification.docx
+ Deadlock_Studio_Final_Team_Project_Plan.docx
+
+Component	Included functionality
+Graph editor	Process/resource nodes, directional edges, drag, zoom, add/delete
+Validation	Unique IDs, endpoints, quantities, allocation capacity
+DFS detection	Single-instance cycle detection, cycle reconstruction and exact edge highlighting
+Matrix detection	Multiple-instance detection with Available, Allocation, Request, Work and Finish
+Scenarios	All six required scenarios
+JSON	Save, load and validate scenarios
+Analytics	Time, visited nodes, processed edges, cycles, processes and estimated memory
+Performance	Qt Charts, six workload sizes, both detection models
+Incident Replay	Record graph snapshots, replay, step, restore, import and export
+POSIX	fork, exec, waitpid, unnamed pipes, named FIFOs, signals, pthreads, mutex and semaphores
+xv6	dlwatch(int enable) patch and user test
+The UI includes a dashboard, navigation sidebar, graph canvas, object lists, properties inspector, detection results, activity logs and performance center. Deadlock_Studio_AI_Ready_Master_Implementation_Specification.docx
+
+How to run it in VMware Ubuntu
+1. Download the ZIP and make it available inside Ubuntu.
+
+2. If your previous folder contains only the initial scaffold, back it up and extract the new project:
+cd ~/Projects
+
+mv Deadlock-Studio Deadlock-Studio-old
+
+unzip ~/Downloads/Deadlock-Studio-Member1.zip -d ~/Projects
+
+cd ~/Projects/Deadlock-Studio
+3. Install dependencies:
+sudo apt update
+
+sudo apt install -y \
+build-essential cmake git pkg-config \
+qt6-base-dev qt6-base-dev-tools \
+libqt6charts6-dev
+4. Open in VS Code:
+code .
+5. Build, test and run:
+./scripts/build.sh
+./scripts/run_all_tests.sh
+./scripts/run.sh
+Verification and remaining work
+I ran the following checks while preparing the folder:
+
+Passed
+ Core C++ algorithm smoke tests, including all six scenarios and a multiple-instance deadlock case.
+
+Passed
+ POSIX pthread runtime compilation.
+
+Passed
+ Shell-script syntax and xv6 patch-format checks.
+
+There are two important limitations:
+- Qt desktop build: I could not compile the complete desktop application in this environment because Qt 6 development packages are unavailable here. You must run the build commands in Ubuntu to verify the complete GUI and resolve any environment-specific compiler issues.
+- xv6: The dlwatch patch is included, but it must be checked and tested against the exact xv6-riscv source version your team adopts. I am not claiming that it has already booted in QEMU.
+The other two members' implementations are deliberately not fabricated. Their folders and tabs are integration placeholders. The Member 1 portion of Incident Replay is included; Member 2 still needs allocation-history recording, and Member 3 needs process-group cancellation and cleanup for the complete team extra feature. Deadlock_Studio_Final_Team_Project_Plan.docx
+
+
+First, extract this folder and run ./scripts/build.sh in Ubuntu. Send me the complete terminal output if anything fails, and we'll fix it before moving on to the next implementation stage.
+
+now complete member 2 everything make sure not to miss anything and error free transition and give me final folder
+Worked for 17m 37s
+Built Member2 transition system
+Designed the xv6 patch
+Inspected project files, integration structure, and Qt environment
+Reviewed and updated code implementation
+Refined concurrency and UI design
+Built and integrated the Banker’s algorithm project with GUI, concurrency, and reference checks
+Searched the web for github mit-pdos xv6-riscv proc.c syscall.h syscall.c user usys.pl latest source setprocclaim patch context
+Reordered build and benchmarking tasks
+Updated CMake, reordered targets, and fixed Banker test assertions
+Searched the web
+Validated kernel integration
+Patched and inspected xv6 process, locking, deadlock, and syscall systems
+Checked patch reliability, finalized validation, and expanded resource management
+Searched the web
+Updated banker resource controls, dashboard state, IPC tests, and FIFO handling
+Prepared integration
+Polished integration details
+Searched the web
+Reviewed implementation risks
+Tested core behavior
+Corrected patch structure
+Designed Banker integration
+Validated the implementation
+Implemented and validated Banker engine, UI, IPC, documentation, and xv6 patches
+Reviewed the implementation
+Prepared Member 2 integration and verification
+Implemented banker history, replay UI, availability calculation, benchmarks, documentation, verification, and packaged project archive
+Member 2 is being added directly into the existing Member 1 project, not as a disconnected demo. I’ve preserved the Graph Editor, its source files, tests and build targets, and connected the Banker panel to the same navigation and dashboard.
+
+The Banker engine now implements both required algorithms: the Safety Algorithm with a step-by-step Work/Finish trace, and the Resource Request Algorithm with validation, tentative allocation, safe-state checking and exact rollback. Its standalone C++ tests are passing so far.
+
+The integration now also connects Member 1’s graph snapshots to Member 2’s Banker state through /tmp/ds_graph_to_banker.fifo. Process IDs, resource IDs, allocations and outstanding requests are imported; existing maximum claims are preserved when IDs match. For newly imported process/resource pairs, the UI explicitly initializes Max to Allocation + current Request and tells the user to review those claims—because the graph itself does not contain declared maximum claims.
+
+The Banker worker now runs its safety and request-processing pthreads concurrently on local snapshots, while protecting shared state with a mutex and using POSIX semaphores to dispatch work. The GUI uses a background thread for worker communication so algorithm execution does not block navigation.
+Member 2 package prepared
+I've integrated Member 2 — Banker's Avoidance into the existing Member 1 project. It is one organized repository, not a separate application.
+Deadlock Studio — Member 1 + Member 2
+95 files • C++17 • Qt 6 • Ubuntu
+Download the complete integrated project folder⁠
+
+ ZIP integrity verified
+What Member 2 includes
+Requirement	Implementation
+Resource management	Processes, resource types, Total, Available
+Banker safety	Safe sequence, Work/Finish trace, blocked processes
+Resource requests	Need/Available validation, tentative allocation and exact rollback
+Validation	IDs, dimensions, capacities, matrix invariants
+GUI	Editable tables, request form, results and explanations
+Performance	Four measured charts and six workload sizes
+POSIX	fork/exec, two pipes, waitpid, FIFO communication
+Threads	Two concurrent pthreads, custom stack size, mutex and semaphores
+Signals	SIGUSR2 recalculation and coordinated SIGINT shutdown
+Integration	Graph-to-Banker import and version-checked Recovery updates
+Incident Replay	Allocation history, safety results, request decisions, export and step replay
+xv6	setprocclaim() syscall patch and user test
+Important integration work
+- Member 1's graph snapshots are imported into the Banker resource model.
+- Existing maximum claims are preserved when process/resource IDs match.
+- New claims are initialized transparently and can be edited.
+- Member 3 can submit version-checked recovery updates to Banker.
+- Member 2 records its own allocation snapshots and decisions for Incident Replay.
+Verification status
+Passed
+ Pure C++ Banker engine tests, including safe sequences, grants, denials, invalid requests and exact rollback.
+
+Passed
+ Shell-script syntax checks and ZIP integrity checks.
+
+Needs Ubuntu verification
+ Full Qt desktop compilation and GUI testing. Qt development packages are not installed in my preparation environment, so I cannot honestly claim the entire application has compiled successfully.
+
+The xv6 patch also needs to be applied and tested against your team's pinned xv6-riscv version. Member 3's Recovery Manager remains pending.
+Run it in VMware Ubuntu
+First, back up your previous project folder so you don't lose anything. Extract the ZIP into ~/Projects, then:
+cd ~/Projects/Deadlock-Studio
+
+sudo apt update
+
+sudo apt install -y \
+build-essential cmake git pkg-config \
+qt6-base-dev qt6-base-dev-tools \
+libqt6charts6-dev
+
+code .
+Build and test:
+./scripts/build.sh
+./scripts/run_all_tests.sh
+./scripts/run.sh
+Important: Don't merge this into your GitHub main branch until the complete Qt build succeeds on your Ubuntu VM. Keep it on the integration/development branch first.
+
+Once you run ./scripts/build.sh, send me the complete terminal output. We should fix any build issues before starting Member 3.

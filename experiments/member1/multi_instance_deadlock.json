@@ -1,0 +1,114 @@
+{
+  "schema_version": 1,
+  "scenario_name": "Multi-instance deadlock (example file)",
+  "model_version": 1,
+  "next_process_id": 6,
+  "next_resource_id": 3,
+  "processes": [
+    {
+      "id": 1,
+      "name": "P1",
+      "x": 20,
+      "y": 100,
+      "priority": 1
+    },
+    {
+      "id": 2,
+      "name": "P2",
+      "x": 150,
+      "y": 100,
+      "priority": 1
+    },
+    {
+      "id": 3,
+      "name": "P3",
+      "x": 280,
+      "y": 100,
+      "priority": 1
+    },
+    {
+      "id": 4,
+      "name": "P4",
+      "x": 410,
+      "y": 100,
+      "priority": 1
+    },
+    {
+      "id": 5,
+      "name": "P5",
+      "x": 540,
+      "y": 100,
+      "priority": 1
+    }
+  ],
+  "resources": [
+    {
+      "id": 1,
+      "name": "Printer pool",
+      "x": 150,
+      "y": 300,
+      "instances": 2,
+      "preemptible": false,
+      "release_weight": 1.0
+    },
+    {
+      "id": 2,
+      "name": "Database slots",
+      "x": 410,
+      "y": 300,
+      "instances": 2,
+      "preemptible": true,
+      "release_weight": 1.0
+    }
+  ],
+  "edges": [
+    {
+      "process_id": 1,
+      "resource_id": 1,
+      "kind": "allocation",
+      "quantity": 1
+    },
+    {
+      "process_id": 2,
+      "resource_id": 1,
+      "kind": "allocation",
+      "quantity": 1
+    },
+    {
+      "process_id": 3,
+      "resource_id": 2,
+      "kind": "allocation",
+      "quantity": 1
+    },
+    {
+      "process_id": 4,
+      "resource_id": 2,
+      "kind": "allocation",
+      "quantity": 1
+    },
+    {
+      "process_id": 1,
+      "resource_id": 2,
+      "kind": "request",
+      "quantity": 1
+    },
+    {
+      "process_id": 2,
+      "resource_id": 2,
+      "kind": "request",
+      "quantity": 1
+    },
+    {
+      "process_id": 3,
+      "resource_id": 1,
+      "kind": "request",
+      "quantity": 1
+    },
+    {
+      "process_id": 4,
+      "resource_id": 1,
+      "kind": "request",
+      "quantity": 1
+    }
+  ]
+}

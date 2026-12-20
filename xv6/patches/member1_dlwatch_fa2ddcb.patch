@@ -1,0 +1,168 @@
+diff --git a/Makefile b/Makefile
+index a26f3db..242882f 100644
+--- a/Makefile
++++ b/Makefile
+@@ -147,6 +147,7 @@ UPROGS=\
+ 	$U/_grind\
+ 	$U/_wc\
+ 	$U/_zombie\
++	$U/_dlwatchtest\
+ 	$U/_logstress\
+ 	$U/_forphan\
+ 	$U/_dorphan\
+diff --git a/kernel/proc.c b/kernel/proc.c
+index 31f23a3..6df3e98 100644
+--- a/kernel/proc.c
++++ b/kernel/proc.c
+@@ -167,6 +167,8 @@ freeproc(struct proc *p)
+   p->chan = 0;
+   p->killed = 0;
+   p->xstate = 0;
++  p->dlwatch_enabled = 0;
++  p->dlwatch_count = 0;
+   p->state = UNUSED;
+ }
+ 
+@@ -445,6 +447,9 @@ scheduler(void)
+     for (p = proc; p < &proc[NPROC]; p++) {
+       acquire(&p->lock);
+       if (p->state == RUNNABLE) {
++        // Member 1: count a dispatch while p->lock is held.
++        if (p->dlwatch_enabled)
++          p->dlwatch_count++;
+         // Switch to chosen process.  It is the process's job
+         // to release its lock and then reacquire it
+         // before jumping back to us.
+diff --git a/kernel/proc.h b/kernel/proc.h
+index 5603697..f5fb5ed 100644
+--- a/kernel/proc.h
++++ b/kernel/proc.h
+@@ -88,6 +88,8 @@ struct proc {
+   int killed;           // If non-zero, have been killed
+   int xstate;           // Exit status to be returned to parent's wait
+   int pid;              // Process ID
++  int dlwatch_enabled;  // Member 1: count scheduler dispatches (p->lock)
++  uint dlwatch_count;   // Member 1: accumulated dispatch count (p->lock)
+ 
+   // wait_lock must be held when using this:
+   struct proc *parent; // Parent process
+diff --git a/kernel/syscall.c b/kernel/syscall.c
+index 1800f20..8d7e416 100644
+--- a/kernel/syscall.c
++++ b/kernel/syscall.c
+@@ -102,6 +102,7 @@ extern uint64 sys_unlink(void);
+ extern uint64 sys_link(void);
+ extern uint64 sys_mkdir(void);
+ extern uint64 sys_close(void);
++extern uint64 sys_dlwatch(void);
+ extern uint64 sys_sync(void);
+ 
+ // An array mapping syscall numbers from syscall.h
+@@ -129,6 +130,7 @@ static uint64 (*syscalls[])(void) = {
+   [SYS_link]    = sys_link,
+   [SYS_mkdir]   = sys_mkdir,
+   [SYS_close]   = sys_close,
++  [SYS_dlwatch] = sys_dlwatch,
+   [SYS_sync]    = sys_sync,
+   // clang-format on
+ };
+diff --git a/kernel/syscall.h b/kernel/syscall.h
+index 5a4a39f..7195d1f 100644
+--- a/kernel/syscall.h
++++ b/kernel/syscall.h
+@@ -21,3 +21,4 @@
+ #define SYS_mkdir  20
+ #define SYS_close  21
+ #define SYS_sync   22
++#define SYS_dlwatch 23
+diff --git a/kernel/sysproc.c b/kernel/sysproc.c
+index cd25557..3426ca6 100644
+--- a/kernel/sysproc.c
++++ b/kernel/sysproc.c
+@@ -110,3 +110,29 @@ sys_uptime(void)
+   release(&tickslock);
+   return xticks;
+ }
++
++// Member 1: dlwatch(1) starts a fresh per-process dispatch counter;
++// dlwatch(0) stops observing and returns the accumulated count.
++uint64
++sys_dlwatch(void)
++{
++  int enable;
++  int result;
++  struct proc *p = myproc();
++
++  argint(0, &enable);   // argint() returns void in current xv6-riscv
++  if (enable != 0 && enable != 1)
++    return -1;
++
++  acquire(&p->lock);
++  if (enable) {
++    p->dlwatch_count = 0;
++    p->dlwatch_enabled = 1;
++    result = 0;
++  } else {
++    p->dlwatch_enabled = 0;
++    result = (int)p->dlwatch_count;
++  }
++  release(&p->lock);
++  return result;
++}
+diff --git a/user/dlwatchtest.c b/user/dlwatchtest.c
+new file mode 100644
+index 0000000..8a513eb
+--- /dev/null
++++ b/user/dlwatchtest.c
+@@ -0,0 +1,30 @@
++#include "kernel/types.h"
++#include "kernel/stat.h"
++#include "user/user.h"
++
++int
++main(void)
++{
++  int observed;
++  volatile int i;
++
++  if(dlwatch(1) < 0){
++    printf("dlwatchtest: enable failed\n");
++    exit(1);
++  }
++  for(i = 0; i < 10000000; i++){
++    if((i % 1000000) == 0)
++      pause(1);  // sleep() is named pause() in current xv6-riscv
++  }
++  observed = dlwatch(0);
++  if(observed < 0){
++    printf("dlwatchtest: disable/read failed\n");
++    exit(1);
++  }
++  printf("dlwatchtest: observed %d scheduling dispatch events\n", observed);
++  if(observed == 0){
++    printf("dlwatchtest: expected at least one dispatch event\n");
++    exit(1);
++  }
++  exit(0);
++}
+diff --git a/user/user.h b/user/user.h
+index 29aad59..6465499 100644
+--- a/user/user.h
++++ b/user/user.h
+@@ -24,6 +24,7 @@ int getpid(void);
+ char *sys_sbrk(int, int);
+ int pause(int);
+ int uptime(void);
++int dlwatch(int enable);
+ int sync(void);
+ 
+ // ulib.c
+diff --git a/user/usys.pl b/user/usys.pl
+index 4d054e8..17fa0d8 100755
+--- a/user/usys.pl
++++ b/user/usys.pl
+@@ -43,3 +43,4 @@ entry("sbrk");
+ entry("pause");
+ entry("uptime");
+ entry("sync");
++entry("dlwatch");

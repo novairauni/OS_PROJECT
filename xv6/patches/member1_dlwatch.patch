@@ -1,0 +1,121 @@
+From: Deadlock Studio G4 - Member 1
+Subject: [PATCH] xv6-riscv: add per-process dlwatch scheduling counter
+
+This patch targets the conventional MIT xv6-riscv source layout. Pin the exact
+team xv6 commit first and run `git apply --check` before applying. If the
+upstream context differs, adapt against the pinned tree and regenerate the
+patch; do not force-apply it.
+
+--- a/kernel/proc.h
++++ b/kernel/proc.h
+@@ -95,2 +95,4 @@ struct proc {
+   int killed;                  // If non-zero, have been killed
++  int dlwatch_enabled;         // Member 1: count scheduler dispatches for this process
++  uint dlwatch_count;          // Member 1: accumulated dispatch count
+   int xstate;                  // Exit status to be returned to parent's wait
+--- a/kernel/proc.c
++++ b/kernel/proc.c
+@@ -112,2 +112,4 @@ allocproc(void)
+   p->killed = 0;
++  p->dlwatch_enabled = 0;
++  p->dlwatch_count = 0;
+   p->xstate = 0;
+@@ -452,3 +454,6 @@ scheduler(void)
+       if(p->state == RUNNABLE) {
++        // Count a dispatch while p->lock is held.
++        if(p->dlwatch_enabled)
++          p->dlwatch_count++;
+         // Switch to chosen process.  It is the process's job
+         // to release its lock and then reacquire it
+--- a/kernel/syscall.h
++++ b/kernel/syscall.h
+@@ -22,1 +22,2 @@
+ #define SYS_close  21
++#define SYS_dlwatch 23
+--- a/kernel/syscall.c
++++ b/kernel/syscall.c
+@@ -105,1 +105,2 @@
+ extern uint64 sys_close(void);
++extern uint64 sys_dlwatch(void);
+@@ -135,2 +136,3 @@ static uint64 (*syscalls[])(void) = {
+   [SYS_close]   sys_close,
++  [SYS_dlwatch] sys_dlwatch,
+ };
+--- a/kernel/sysproc.c
++++ b/kernel/sysproc.c
+@@ -100,2 +100,26 @@ sys_uptime(void)
+   return xticks;
+ }
++
++// dlwatch(1) starts a fresh per-process dispatch counter.
++// dlwatch(0) disables observation and returns the accumulated count.
++uint64
++sys_dlwatch(void)
++{
++  int enable;
++  int result;
++  struct proc *p = myproc();
++
++  if(argint(0, &enable) < 0 || (enable != 0 && enable != 1))
++    return -1;
++
++  acquire(&p->lock);
++  if(enable){
++    p->dlwatch_count = 0;
++    p->dlwatch_enabled = 1;
++    result = 0;
++  } else {
++    p->dlwatch_enabled = 0;
++    result = (int)p->dlwatch_count;
++  }
++  release(&p->lock);
++  return result;
++}
+--- a/user/user.h
++++ b/user/user.h
+@@ -180,1 +180,2 @@
+ int uptime(void);
++int dlwatch(int enable);
+--- a/user/usys.pl
++++ b/user/usys.pl
+@@ -35,1 +35,2 @@
+ entry("uptime");
++entry("dlwatch");
+--- a/Makefile
++++ b/Makefile
+@@ -150,1 +150,2 @@ UPROGS=\
+ 	$U/_uptime\
++	$U/_dlwatchtest\
+--- /dev/null
++++ b/user/dlwatchtest.c
+@@ -0,0 +1,29 @@
++#include "kernel/types.h"
++#include "kernel/stat.h"
++#include "user/user.h"
++
++int
++main(void)
++{
++  int observed;
++  volatile int i;
++
++  if(dlwatch(1) < 0){
++    printf("dlwatchtest: enable failed\n");
++    exit(1);
++  }
++  for(i = 0; i < 10000000; i++){
++    if((i % 1000000) == 0)
++      sleep(1);
++  }
++  observed = dlwatch(0);
++  if(observed < 0){
++    printf("dlwatchtest: disable/read failed\n");
++    exit(1);
++  }
++  printf("dlwatchtest: observed %d scheduling dispatch events\n", observed);
++  if(observed == 0){
++    printf("dlwatchtest: expected at least one dispatch event\n");
++    exit(1);
++  }
++  exit(0);
++}

@@ -1,0 +1,14 @@
+build/
+cmake-build-*/
+*.user
+*.swp
+*.log
+*.core
+.DS_Store
+.vscode/
+*.o
+*.a
+*.so
+*.d
+*.out
+/member2_bankers/tests/banker_engine_tests
