@@ -1,0 +1,234 @@
+diff --git a/Makefile b/Makefile
+index 242882f..5dee46e 100644
+--- a/Makefile
++++ b/Makefile
+@@ -148,6 +148,7 @@ UPROGS=\
+ 	$U/_wc\
+ 	$U/_zombie\
+ 	$U/_dlwatchtest\
++	$U/_procclaimtest\
+ 	$U/_logstress\
+ 	$U/_forphan\
+ 	$U/_dorphan\
+diff --git a/kernel/proc.c b/kernel/proc.c
+index 6df3e98..bbdaa50 100644
+--- a/kernel/proc.c
++++ b/kernel/proc.c
+@@ -167,6 +167,8 @@ freeproc(struct proc *p)
+   p->chan = 0;
+   p->killed = 0;
+   p->xstate = 0;
++  p->max_children = 0;
++  p->active_children = 0;
+   p->dlwatch_enabled = 0;
+   p->dlwatch_count = 0;
+   p->state = UNUSED;
+@@ -257,6 +259,16 @@ growproc(int n)
+ 
+ // Create a new process, copying the parent.
+ // Sets up child kernel stack to return as if from fork() system call.
++// Member 2: give back an active-child slot reserved by kfork().
++static void
++release_child_slot(struct proc *p)
++{
++  acquire(&wait_lock);
++  if (p->active_children > 0)
++    p->active_children--;
++  release(&wait_lock);
++}
++
+ int
+ kfork(void)
+ {
+@@ -264,8 +276,19 @@ kfork(void)
+   struct proc *np;
+   struct proc *p = myproc();
+ 
++  // Member 2: check and reserve a child slot under wait_lock before anything is
++  // allocated, so concurrent forks cannot exceed the claim and nothing leaks.
++  acquire(&wait_lock);
++  if (p->max_children > 0 && p->active_children >= p->max_children) {
++    release(&wait_lock);
++    return -1;
++  }
++  p->active_children++;
++  release(&wait_lock);
++
+   // Allocate process.
+   if ((np = allocproc()) == 0) {
++    release_child_slot(p);
+     return -1;
+   }
+ 
+@@ -273,6 +296,7 @@ kfork(void)
+   if (uvmcopy(p->pagetable, np->pagetable, p->sz) < 0) {
+     freeproc(np);
+     release(&np->lock);
++    release_child_slot(p);
+     return -1;
+   }
+   np->sz = p->sz;
+@@ -396,6 +420,9 @@ kwait(uint64 addr)
+             release(&wait_lock);
+             return -1;
+           }
++          // Member 2: reaping a child frees one claim slot (wait_lock held).
++          if (p->active_children > 0)
++            p->active_children--;
+           pp->parent = 0;
+           freeproc(pp);
+           release(&pp->lock);
+diff --git a/kernel/proc.h b/kernel/proc.h
+index f5fb5ed..9a1be6e 100644
+--- a/kernel/proc.h
++++ b/kernel/proc.h
+@@ -92,6 +92,8 @@ struct proc {
+   uint dlwatch_count;   // Member 1: accumulated dispatch count (p->lock)
+ 
+   // wait_lock must be held when using this:
++  int max_children;     // Member 2: active-child claim, 0 = unlimited (wait_lock)
++  int active_children;  // Member 2: forked children not yet reaped (wait_lock)
+   struct proc *parent; // Parent process
+ 
+   // these are private to the process, so p->lock need not be held.
+diff --git a/kernel/syscall.c b/kernel/syscall.c
+index 8d7e416..c6a53a7 100644
+--- a/kernel/syscall.c
++++ b/kernel/syscall.c
+@@ -103,6 +103,7 @@ extern uint64 sys_link(void);
+ extern uint64 sys_mkdir(void);
+ extern uint64 sys_close(void);
+ extern uint64 sys_dlwatch(void);
++extern uint64 sys_setprocclaim(void);
+ extern uint64 sys_sync(void);
+ 
+ // An array mapping syscall numbers from syscall.h
+@@ -131,6 +132,7 @@ static uint64 (*syscalls[])(void) = {
+   [SYS_mkdir]   = sys_mkdir,
+   [SYS_close]   = sys_close,
+   [SYS_dlwatch] = sys_dlwatch,
++  [SYS_setprocclaim] = sys_setprocclaim,
+   [SYS_sync]    = sys_sync,
+   // clang-format on
+ };
+diff --git a/kernel/syscall.h b/kernel/syscall.h
+index 7195d1f..c0cd8a9 100644
+--- a/kernel/syscall.h
++++ b/kernel/syscall.h
+@@ -22,3 +22,4 @@
+ #define SYS_close  21
+ #define SYS_sync   22
+ #define SYS_dlwatch 23
++#define SYS_setprocclaim 24
+diff --git a/kernel/sysproc.c b/kernel/sysproc.c
+index 3426ca6..b91e58f 100644
+--- a/kernel/sysproc.c
++++ b/kernel/sysproc.c
+@@ -7,6 +7,9 @@
+ #include "proc.h"
+ #include "vm.h"
+ 
++// Member 2: wait_lock protects parent links and the child-claim counters.
++extern struct spinlock wait_lock;
++
+ uint64
+ sys_exit(void)
+ {
+@@ -136,3 +139,21 @@ sys_dlwatch(void)
+   release(&p->lock);
+   return result;
+ }
++
++// Member 2: setprocclaim(n) limits this process to n unreaped children;
++// setprocclaim(0) removes the limit. A limit below the current count is
++// allowed: further forks fail until enough children have been reaped.
++uint64
++sys_setprocclaim(void)
++{
++  int limit;
++  struct proc *p = myproc();
++
++  argint(0, &limit);
++  if (limit < 0)
++    return -1;
++  acquire(&wait_lock);
++  p->max_children = limit;
++  release(&wait_lock);
++  return 0;
++}
+diff --git a/user/procclaimtest.c b/user/procclaimtest.c
+new file mode 100644
+index 0000000..ed2845e
+--- /dev/null
++++ b/user/procclaimtest.c
+@@ -0,0 +1,49 @@
++#include "kernel/types.h"
++#include "kernel/stat.h"
++#include "user/user.h"
++
++int
++main(void)
++{
++  int first, second, third, later;
++  int status;
++
++  printf("procclaimtest: set active-child limit to 2\n");
++  if(setprocclaim(2) < 0){
++    printf("procclaimtest: setprocclaim failed\n");
++    exit(1);
++  }
++
++  first = fork();
++  if(first < 0){ printf("procclaimtest: first fork failed\n"); exit(1); }
++  if(first == 0){ pause(100); exit(11); }
++
++  second = fork();
++  if(second < 0){ printf("procclaimtest: second fork failed\n"); exit(1); }
++  if(second == 0){ pause(150); exit(12); }
++
++  third = fork();
++  if(third >= 0){
++    if(third == 0) exit(13);
++    printf("procclaimtest: ERROR third child unexpectedly created\n");
++    wait(0);
++    wait(0);
++    exit(1);
++  }
++  printf("procclaimtest: third fork correctly rejected\n");
++
++  // Reaping a child releases one active-child claim slot.
++  first = wait(&status);
++  if(first < 0){ printf("procclaimtest: wait failed\n"); exit(1); }
++  printf("procclaimtest: reaped child %d; slot released\n", first);
++
++  later = fork();
++  if(later < 0){ printf("procclaimtest: later fork should succeed\n"); exit(1); }
++  if(later == 0) exit(0);
++
++  wait(0);
++  wait(0);
++  if(setprocclaim(0) < 0){ printf("procclaimtest: disable failed\n"); exit(1); }
++  printf("procclaimtest: PASS\n");
++  exit(0);
++}
+diff --git a/user/user.h b/user/user.h
+index 6465499..2e03ab0 100644
+--- a/user/user.h
++++ b/user/user.h
+@@ -25,6 +25,7 @@ char *sys_sbrk(int, int);
+ int pause(int);
+ int uptime(void);
+ int dlwatch(int enable);
++int setprocclaim(int max_children);
+ int sync(void);
+ 
+ // ulib.c
+diff --git a/user/usys.pl b/user/usys.pl
+index 17fa0d8..d62171c 100755
+--- a/user/usys.pl
++++ b/user/usys.pl
+@@ -44,3 +44,4 @@ entry("pause");
+ entry("uptime");
+ entry("sync");
+ entry("dlwatch");
++entry("setprocclaim");
