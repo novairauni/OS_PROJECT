@@ -1,6 +1,6 @@
 # Member 2 — Banker's Avoidance
 
-Owner: Member 2. This implementation is integrated into the existing Deadlock Studio Qt 6 application and uses the shared `ds::ResourceSnapshot` data model as its authoritative state type.
+Owner: Saba Hussain (Member 2). This implementation is integrated into the existing Deadlock Studio Qt 6 application and uses the shared `ds::ResourceSnapshot` data model as its authoritative state type.
 
 ## Scope
 - Editable process allocation and maximum-claim vectors; dynamically add/remove processes and resource types.
