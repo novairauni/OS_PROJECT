@@ -1,0 +1,128 @@
+diff --git a/kernel/proc.h b/kernel/proc.h
+index 0000000..0000000 100644
+--- a/kernel/proc.h
++++ b/kernel/proc.h
+@@ -95,4 +95,5 @@ struct proc {
+   int killed;                  // If non-zero, have been killed
+   int dlwatch_enabled;         // Member 1: count scheduler dispatches for this process
+   uint dlwatch_count;          // Member 1: accumulated dispatch count
++  int recover_requested;       // Controlled recovery requested by recoverproc()
+   int xstate;                  // Exit status to be returned to parent's wait
+diff --git a/kernel/proc.c b/kernel/proc.c
+index 0000000..0000000 100644
+--- a/kernel/proc.c
++++ b/kernel/proc.c
+@@ -112,4 +112,5 @@ allocproc(void)
+   p->killed = 0;
+   p->dlwatch_enabled = 0;
+   p->dlwatch_count = 0;
++  p->recover_requested = 0;
+   p->xstate = 0;
+@@ -159,2 +160,3 @@ freeproc(struct proc *p)
+   p->killed = 0;
++  p->recover_requested = 0;
+   p->xstate = 0;
+diff --git a/kernel/syscall.h b/kernel/syscall.h
+index 0000000..0000000 100644
+--- a/kernel/syscall.h
++++ b/kernel/syscall.h
+@@ -22,2 +22,3 @@
+ #define SYS_sync   22
+ #define SYS_setprocclaim 24
++#define SYS_recoverproc 25
+diff --git a/kernel/syscall.c b/kernel/syscall.c
+index 0000000..0000000 100644
+--- a/kernel/syscall.c
++++ b/kernel/syscall.c
+@@ -105,1 +105,2 @@
+ extern uint64 sys_sync(void);
++extern uint64 sys_recoverproc(void);
+@@ -123,4 +123,5 @@ static uint64 (*syscalls[])(void) = {
+   [SYS_sync]     = sys_sync,
+   [SYS_setprocclaim] = sys_setprocclaim,
++  [SYS_recoverproc] = sys_recoverproc,
+   // clang-format on
+ };
+diff --git a/kernel/sysproc.c b/kernel/sysproc.c
+index 0000000..0000000 100644
+--- a/kernel/sysproc.c
++++ b/kernel/sysproc.c
+@@ -18,3 +18,31 @@ sys_getpid(void)
+ {
+   return myproc()->pid;
+ }
++
++// Request controlled recovery of a process owned by this xv6 teaching kernel.
++// The target exits at its next safe user-trap return; no host process is involved.
++uint64
++sys_recoverproc(void)
++{
++  int pid;
++  struct proc *p;
++  extern struct proc proc[NPROC];
++  argint(0, &pid);
++  if(pid <= 0)
++    return -1;
++  for(p = proc; p < &proc[NPROC]; p++){
++    acquire(&p->lock);
++    if(p->pid != pid || p->state == UNUSED || p->state == ZOMBIE){
++      release(&p->lock);
++      continue;
++    }
++    p->recover_requested = 1;
++    if(p->state == SLEEPING){
++      p->chan = 0;
++      p->state = RUNNABLE;
++    }
++    release(&p->lock);
++    return 0;
++  }
++  return -1;
++}
+diff --git a/kernel/trap.c b/kernel/trap.c
+index 0000000..0000000 100644
+--- a/kernel/trap.c
++++ b/kernel/trap.c
+@@ -70,4 +70,18 @@ usertrap(void)
+   if(killed(p))
+     exit(-1);
++
++  // Consume a controlled recovery request at a safe user-trap return point.
++  // The flag is protected by the process lock because recoverproc() may be
++  // called by another process while this process is entering the kernel.
++  int recover = 0;
++  acquire(&p->lock);
++  if(p->recover_requested){
++    p->recover_requested = 0;
++    recover = 1;
++  }
++  release(&p->lock);
++  if(recover)
++    exit(-1);
++
+   usertrapret();
+ }
+diff --git a/user/user.h b/user/user.h
+index 0000000..0000000 100644
+--- a/user/user.h
++++ b/user/user.h
+@@ -25,2 +25,3 @@
+ int sync(void);
+ int setprocclaim(int max_children);
++int recoverproc(int pid);
+diff --git a/user/usys.pl b/user/usys.pl
+index 0000000..0000000 100644
+--- a/user/usys.pl
++++ b/user/usys.pl
+@@ -36,2 +36,3 @@
+ entry("sync");
+ entry("setprocclaim");
++entry("recoverproc");
+diff --git a/Makefile b/Makefile
+index 0000000..0000000 100644
+--- a/Makefile
++++ b/Makefile
+@@ -140,2 +140,3 @@
+ 	$U/_sync\
+ 	$U/_procclaimtest\
++	$U/_recovertest\

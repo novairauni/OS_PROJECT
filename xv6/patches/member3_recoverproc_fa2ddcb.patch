@@ -1,0 +1,238 @@
+diff --git a/Makefile b/Makefile
+index 5dee46e..80d1bf1 100644
+--- a/Makefile
++++ b/Makefile
+@@ -149,6 +149,7 @@ UPROGS=\
+ 	$U/_zombie\
+ 	$U/_dlwatchtest\
+ 	$U/_procclaimtest\
++	$U/_recovertest\
+ 	$U/_logstress\
+ 	$U/_forphan\
+ 	$U/_dorphan\
+diff --git a/kernel/defs.h b/kernel/defs.h
+index 0ae6896..46f9278 100644
+--- a/kernel/defs.h
++++ b/kernel/defs.h
+@@ -87,6 +87,7 @@ void            proc_mapstacks(pagetable_t);
+ pagetable_t     proc_pagetable(struct proc *);
+ void            proc_freepagetable(pagetable_t, uint64);
+ int             kkill(int);
++int             krecover(int);
+ int             killed(struct proc*);
+ void            setkilled(struct proc*);
+ struct cpu*     mycpu(void);
+diff --git a/kernel/proc.c b/kernel/proc.c
+index bbdaa50..f9a415c 100644
+--- a/kernel/proc.c
++++ b/kernel/proc.c
+@@ -166,11 +166,13 @@ freeproc(struct proc *p)
+   p->name[0] = 0;
+   p->chan = 0;
+   p->killed = 0;
++  p->recover_requested = 0;
+   p->xstate = 0;
+   p->max_children = 0;
+   p->active_children = 0;
+   p->dlwatch_enabled = 0;
+   p->dlwatch_count = 0;
++  p->recover_requested = 0;
+   p->state = UNUSED;
+ }
+ 
+@@ -653,6 +655,33 @@ kkill(int pid)
+   return -1;
+ }
+ 
++// Member 3: controlled recovery of a deadlock victim inside xv6.
++// The target is marked as a recovery victim and also marked killed, so that a victim
++// blocked inside the kernel (pipe read, wait, pause) leaves its sleep loop instead of
++// going back to sleep. It exits with status -1 on its way back to user space (usertrap).
++int
++krecover(int pid)
++{
++  struct proc *p;
++
++  if (pid <= 1)   // 0 or negative is invalid; pid 1 is init, whose exit panics the kernel
++    return -1;
++
++  for (p = proc; p < &proc[NPROC]; p++) {
++    acquire(&p->lock);
++    if (p->pid == pid && p->state != UNUSED && p->state != ZOMBIE) {
++      p->recover_requested = 1;
++      p->killed = 1;
++      if (p->state == SLEEPING)
++        p->state = RUNNABLE;
++      release(&p->lock);
++      return 0;
++    }
++    release(&p->lock);
++  }
++  return -1;
++}
++
+ void
+ setkilled(struct proc *p)
+ {
+diff --git a/kernel/proc.h b/kernel/proc.h
+index 9a1be6e..1779591 100644
+--- a/kernel/proc.h
++++ b/kernel/proc.h
+@@ -85,7 +85,8 @@ struct proc {
+   // p->lock must be held when using these:
+   enum procstate state; // Process state
+   void *chan;           // If non-zero, sleeping on chan
+-  int killed;           // If non-zero, have been killed
++  int killed;
++  int recover_requested;       // Member 3: marked as a recovery victim by recoverproc()           // If non-zero, have been killed
+   int xstate;           // Exit status to be returned to parent's wait
+   int pid;              // Process ID
+   int dlwatch_enabled;  // Member 1: count scheduler dispatches (p->lock)
+diff --git a/kernel/syscall.c b/kernel/syscall.c
+index c6a53a7..c68a177 100644
+--- a/kernel/syscall.c
++++ b/kernel/syscall.c
+@@ -104,6 +104,7 @@ extern uint64 sys_mkdir(void);
+ extern uint64 sys_close(void);
+ extern uint64 sys_dlwatch(void);
+ extern uint64 sys_setprocclaim(void);
++extern uint64 sys_recoverproc(void);
+ extern uint64 sys_sync(void);
+ 
+ // An array mapping syscall numbers from syscall.h
+@@ -133,6 +134,7 @@ static uint64 (*syscalls[])(void) = {
+   [SYS_close]   = sys_close,
+   [SYS_dlwatch] = sys_dlwatch,
+   [SYS_setprocclaim] = sys_setprocclaim,
++[SYS_recoverproc] = sys_recoverproc,
+   [SYS_sync]    = sys_sync,
+   // clang-format on
+ };
+diff --git a/kernel/syscall.h b/kernel/syscall.h
+index c0cd8a9..b901eee 100644
+--- a/kernel/syscall.h
++++ b/kernel/syscall.h
+@@ -23,3 +23,4 @@
+ #define SYS_sync   22
+ #define SYS_dlwatch 23
+ #define SYS_setprocclaim 24
++#define SYS_recoverproc 25
+diff --git a/kernel/sysproc.c b/kernel/sysproc.c
+index b91e58f..393ccb0 100644
+--- a/kernel/sysproc.c
++++ b/kernel/sysproc.c
+@@ -157,3 +157,13 @@ sys_setprocclaim(void)
+   release(&wait_lock);
+   return 0;
+ }
++
++// Member 3: recoverproc(pid) -- see krecover() in proc.c.
++uint64
++sys_recoverproc(void)
++{
++  int pid;
++
++  argint(0, &pid);
++  return krecover(pid);
++}
+diff --git a/user/recovertest.c b/user/recovertest.c
+new file mode 100755
+index 0000000..a2e22aa
+--- /dev/null
++++ b/user/recovertest.c
+@@ -0,0 +1,74 @@
++#include "kernel/types.h"
++#include "kernel/stat.h"
++#include "user/user.h"
++
++// Member 3: recoverproc(pid) test for xv6-riscv (pinned commit fa2ddcb).
++// 1. Invalid targets are rejected, and init (pid 1) is protected.
++// 2. A victim blocked inside the kernel on a pipe read (a wait that never ends by itself,
++//    as in a deadlock) is recovered promptly and reaped with status -1.
++// 3. A victim sleeping in pause() is recovered promptly, not after its sleep runs out.
++// 4. A pid that has already been reaped is rejected.
++
++static int
++fail(char *msg, int value)
++{
++  printf("recovertest: FAIL %s (%d)\n", msg, value);
++  exit(1);
++}
++
++static void
++recover_and_reap(int pid, char *what)
++{
++  int status = 0;
++  int t0 = uptime();
++  if(recoverproc(pid) < 0)
++    fail("recoverproc refused a live victim", pid);
++  if(wait(&status) != pid)
++    fail("wait did not reap the victim", pid);
++  int ticks = uptime() - t0;
++  if(status != -1)
++    fail("victim exit status is not -1", status);
++  if(ticks > 20)
++    fail("recovery took too long (ticks)", ticks);
++  printf("recovertest: %s victim %d recovered in %d tick(s), status %d\n", what, pid, ticks, status);
++}
++
++int
++main(void)
++{
++  if(recoverproc(0) >= 0) fail("pid 0 accepted", 0);
++  if(recoverproc(-5) >= 0) fail("negative pid accepted", -5);
++  if(recoverproc(1) >= 0) fail("init (pid 1) accepted", 1);
++  if(recoverproc(30000) >= 0) fail("unknown pid accepted", 30000);
++
++  // Victim blocked on a pipe whose write end stays open in the parent: read() never returns by itself.
++  int fds[2];
++  if(pipe(fds) < 0) fail("pipe failed", -1);
++  int blocked = fork();
++  if(blocked < 0) fail("fork failed", blocked);
++  if(blocked == 0){
++    char c;
++    close(fds[1]);
++    read(fds[0], &c, 1);
++    exit(7);  // reached only if read() returned, which must not happen
++  }
++  pause(2);
++  recover_and_reap(blocked, "pipe-blocked");
++  close(fds[0]);
++  close(fds[1]);
++
++  // Victim sleeping for 1000 ticks.
++  int sleeper = fork();
++  if(sleeper < 0) fail("fork failed", sleeper);
++  if(sleeper == 0){
++    pause(1000);
++    exit(7);
++  }
++  pause(2);
++  recover_and_reap(sleeper, "sleeping");
++
++  if(recoverproc(sleeper) >= 0) fail("already reaped pid accepted", sleeper);
++
++  printf("recovertest: PASS\n");
++  exit(0);
++}
+diff --git a/user/user.h b/user/user.h
+index 2e03ab0..1a403ab 100644
+--- a/user/user.h
++++ b/user/user.h
+@@ -25,6 +25,7 @@ char *sys_sbrk(int, int);
+ int pause(int);
+ int uptime(void);
+ int dlwatch(int enable);
++int recoverproc(int);
+ int setprocclaim(int max_children);
+ int sync(void);
+ 
+diff --git a/user/usys.pl b/user/usys.pl
+index d62171c..89e4445 100755
+--- a/user/usys.pl
++++ b/user/usys.pl
+@@ -45,3 +45,4 @@ entry("uptime");
+ entry("sync");
+ entry("dlwatch");
+ entry("setprocclaim");
++entry("recoverproc");
